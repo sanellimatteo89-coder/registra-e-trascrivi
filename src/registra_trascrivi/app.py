@@ -191,7 +191,7 @@ class App:
 
         ttk.Checkbutton(f, text="Microfono", variable=self.v_mic, style="Carta.TCheckbutton",
                         command=self._salva_sorgenti).grid(row=0, column=0, sticky="w")
-        microfoni = [MIC_PREDEFINITO] + elenco_microfoni()
+        microfoni = [MIC_PREDEFINITO] + [m for m in elenco_microfoni() if "blackhole" not in m.lower()]
         self.c_mic = ttk.Combobox(f, values=microfoni, state="readonly", width=34)
         self.c_mic.set(self.imp["microfono"] if self.imp["microfono"] in microfoni else MIC_PREDEFINITO)
         self.c_mic.bind("<<ComboboxSelected>>", lambda _: self._salva_sorgenti())
@@ -204,7 +204,7 @@ class App:
         c.grid(row=2, column=0, columnspan=2, sticky="w")
         if not audio_computer_disponibile():
             c.state(["disabled"])
-            ttk.Label(f, text="Su macOS installa BlackHole e sceglilo come microfono.",
+            ttk.Label(f, text="Su Mac serve il programma gratuito BlackHole: vedi la guida per Mac.",
                       style="Tenue.TLabel").grid(row=3, column=0, columnspan=2, sticky="w")
         self.livelli["sis"] = Livello(f)
         self.livelli["sis"].grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 18))

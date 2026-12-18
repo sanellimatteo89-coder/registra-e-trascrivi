@@ -6,8 +6,8 @@ perso e al riavvio si può recuperare. Quando si ferma, le tracce vengono
 livellate, unite e salvate in un unico MP3 (o FLAC se l'MP3 non è disponibile).
 
 L'audio del computer («loopback») funziona su Windows (WASAPI) e su Linux
-(PulseAudio/PipeWire). Su macOS serve un dispositivo virtuale come BlackHole,
-da scegliere come microfono.
+(PulseAudio/PipeWire). Su macOS serve il dispositivo virtuale gratuito BlackHole:
+se è installato viene usato in automatico (vedi docs/guida/Guida-Mac.pdf).
 """
 from __future__ import annotations
 
@@ -51,8 +51,17 @@ def elenco_microfoni() -> list[str]:
         return []
 
 
+def _blackhole():
+    """Su macOS l'audio del computer si registra tramite BlackHole (dispositivo virtuale)."""
+    import soundcard as sc
+    try:
+        return next((m for m in sc.all_microphones() if "blackhole" in m.name.lower()), None)
+    except Exception:
+        return None
+
+
 def audio_computer_disponibile() -> bool:
-    return SISTEMA in ("windows", "linux")
+    return SISTEMA in ("windows", "linux") or _blackhole() is not None
 
 
 def _microfono(nome: str):
@@ -68,6 +77,11 @@ def _microfono(nome: str):
 def _loopback():
     """Il «microfono» che ascolta l'uscita audio predefinita."""
     import soundcard as sc
+    if SISTEMA == "mac":
+        bh = _blackhole()
+        if bh is None:
+            raise RuntimeError("BlackHole non è installato (vedi la guida per Mac)")
+        return bh
     casse = sc.default_speaker()
     loop = [m for m in sc.all_microphones(include_loopback=True) if m.isloopback]
     for m in loop:  # su Linux l'id è «<uscita>.monitor», su Windows il nome coincide

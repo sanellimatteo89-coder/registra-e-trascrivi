@@ -1,0 +1,186 @@
+<!-- Corpo della guida per Mac. crea_pdf.py lo unisce allo stile di guida.html. -->
+<style>
+.flusso { display: flex; align-items: center; justify-content: center; gap: 3mm; margin: 5mm 0 2mm; flex-wrap: wrap; }
+.nodo { border: 1.5px solid #2b6cb0; border-radius: 3mm; padding: 3mm 4mm; text-align: center; font-size: 10pt;
+        background: #f2f6fb; min-width: 30mm; }
+.nodo b { display: block; font-size: 11pt; }
+.nodo.verde { border-color: #2f9a48; background: #eef6ee; }
+.nodo.arancio { border-color: #e07020; background: #fff5e8; }
+.freccia { font-size: 18pt; color: #57606a; }
+.colonna { display: flex; flex-direction: column; gap: 3mm; }
+.finto { border: 1px solid #c9ccd1; border-radius: 3mm; background: #fff; box-shadow: 0 1.5mm 5mm rgba(0,0,0,.12);
+         width: 120mm; margin: 4mm auto; font-size: 10pt; overflow: hidden; break-inside: avoid; }
+.finto .barra-titolo { background: #ececec; padding: 2mm 3mm; display: flex; gap: 1.5mm; align-items: center;
+                       border-bottom: 1px solid #d5d5d5; font-weight: 600; color: #444; }
+.finto .pallini span { display: inline-block; width: 3mm; height: 3mm; border-radius: 50%; margin-right: 1mm; }
+.finto .contenuto { display: flex; min-height: 40mm; }
+.finto .lato { width: 45mm; background: #f6f6f6; border-right: 1px solid #e0e0e0; padding: 2mm; font-size: 9pt; }
+.finto .lato div { padding: 1mm 2mm; border-radius: 1.5mm; }
+.finto .lato .sel { background: #2b6cb0; color: #fff; }
+.finto .destra { flex: 1; padding: 3mm; font-size: 9pt; }
+.finto table td { border: none; padding: 1mm; font-weight: normal; width: auto; }
+.finto .piu { margin-top: 3mm; font-weight: 700; color: #444; border: 1px solid #ccc; display: inline-block;
+              padding: 0 2mm; border-radius: 1mm; background: #fff; }
+.finto .menu { background: #fff; border: 1px solid #ccc; border-radius: 2mm; box-shadow: 0 1mm 3mm rgba(0,0,0,.15);
+               margin-top: 1mm; font-size: 9pt; }
+.finto .menu div { padding: 1mm 2mm; } .finto .menu .sel { background: #2b6cb0; color: #fff; }
+.spunta { color: #2b6cb0; font-weight: 700; }
+.nota-schema { text-align: center; font-size: 9pt; color: #57606a; margin: 0 0 5mm; }
+</style>
+
+<div class="copertina">
+  <img src="../../src/registra_trascrivi/risorse/icona.png" alt="">
+  <h1>Registra e trascrivi<br><span style="font-size:20pt;color:#57606a">Guida per Mac</span></h1>
+  <p class="sotto">Installazione, permessi e registrazione delle riunioni online su macOS, passo passo.</p>
+  <div class="in-breve">
+    <div><b>1</b>Installi il programma</div>
+    <div><b>2</b>Prepari l'audio delle riunioni online</div>
+    <div><b>3</b>Registri e trascrivi</div>
+  </div>
+</div>
+
+<section>
+  <h2>Prima di cominciare</h2>
+  <p>Questa guida spiega le cose che sul Mac funzionano in modo diverso. Per l'uso di tutti i giorni (registrare, trascrivere, leggere la trascrizione) vale la <b>guida generale</b>, che trovi sullo stesso sito.</p>
+
+  <h3>Cosa ti serve</h3>
+  <ul>
+    <li>Un Mac con <b>chip Apple</b> (M1, M2, M3, M4…) e <b>macOS 14 Sonoma</b> o più recente. Sui Mac più vecchi l'installazione potrebbe non riuscire.<br>
+      <span style="color:#57606a;font-size:10pt">Per controllare: menu Apple (la mela in alto a sinistra) › <b>Informazioni su questo Mac</b>.</span></li>
+    <li>Circa <b>3 GB di spazio libero</b> e <b>internet</b> per l'installazione.</li>
+    <li>Circa <b>20 minuti</b> la prima volta (10 per installare, 10 per preparare l'audio delle riunioni online).</li>
+  </ul>
+
+  <h3>In questa guida</h3>
+  <ul class="indice">
+    <li>1. Installare il programma</li>
+    <li>2. Primo avvio: il permesso per il microfono</li>
+    <li>3. Riunioni online: registrare anche l'audio del Mac</li>
+    <li>4. Prima di ogni riunione online</li>
+    <li>5. Registrare e trascrivere</li>
+    <li>6. Se qualcosa non va</li>
+    <li>7. Disinstallare</li>
+  </ul>
+  <div class="box attenzione"><b class="titolo">⚠️ Una regola importante</b>
+    <p>Prima di registrare, <b>avvisa sempre le persone presenti</b> e chiedi se sono d'accordo.</p></div>
+</section>
+
+<section>
+  <h2>1. Installare il programma</h2>
+  <div class="passo"><span class="num">1</span><div><p>Apri il <b>Terminale</b>: premi <span class="tasto">⌘ cmd</span> + <span class="tasto">spazio</span>, scrivi <b>Terminale</b> e premi <span class="tasto">invio</span>. Si apre una finestra dove si possono scrivere comandi.</p></div></div>
+  <div class="passo"><span class="num">2</span><div><p>Copia questa riga (tutta), incollala nel Terminale con <span class="tasto">⌘ cmd</span> + <span class="tasto">V</span> e premi <span class="tasto">invio</span>:</p>
+    <div class="comando">curl -LsSf https://raw.githubusercontent.com/sanellimatteo89-coder/registra-e-trascrivi/main/installa/installa.sh | sh</div></div></div>
+  <div class="passo"><span class="num">3</span><div><p>Scorrono delle scritte: aspetta senza chiudere la finestra. Alla fine compare <b>FATTO</b>. Ora puoi chiudere il Terminale.</p></div></div>
+  <div class="passo"><span class="num">4</span><div><p>Apri il <b>Finder</b>, scegli dal menu <b>Vai › Inizio</b> e apri la cartella <b>Applicazioni</b>: dentro c'è <b>Registra e trascrivi</b>.</p></div></div>
+  <div class="passo"><span class="num">5</span><div><p>Trascina l'icona nel <b>Dock</b>, in basso: così la ritrovi sempre con un clic.</p></div></div>
+  <div class="box info"><b class="titolo">ℹ️ Perché il Terminale?</b>
+    <p>Il programma è gratuito e non è distribuito nell'App Store: il comando scarica e prepara tutto da solo, senza toccare il resto del Mac e senza chiedere la password.</p></div>
+</section>
+
+<section>
+  <h2>2. Primo avvio: il permesso per il microfono</h2>
+  <div class="passo"><span class="num">1</span><div><p>Apri <b>Registra e trascrivi</b> dal Dock. La finestra è questa:</p></div></div>
+  <figure class="piccola"><img src="../img/registra.png" alt=""><figcaption>La scheda Registra. Sul Mac l'aspetto può cambiare leggermente.</figcaption></figure>
+  <div class="passo"><span class="num">2</span><div><p>Premi <span class="btn rosso">● Registra</span>. La prima volta il Mac chiede se il programma può usare il microfono: rispondi <b>Consenti</b>.</p></div></div>
+  <div class="passo"><span class="num">3</span><div><p>Parla un po': la <b>barra verde</b> sotto «Microfono» deve muoversi. Premi <span class="btn nero">■ Ferma e salva</span>: è solo una prova.</p></div></div>
+  <div class="box attenzione"><b class="titolo">La barra resta ferma?</b>
+    <p>Apri il menu Apple › <b>Impostazioni di Sistema</b> › <b>Privacy e sicurezza</b> › <b>Microfono</b> e attiva l'interruttore accanto a <b>Registra e trascrivi</b> (oppure accanto a <b>Terminale</b>). Poi chiudi e riapri il programma.</p>
+    <p>Se ancora non va, apri il Terminale, scrivi <code>registra-trascrivi</code> e premi <span class="tasto">invio</span>: il programma si apre dal Terminale e il Mac chiede il permesso per il Terminale. Rispondi <b>Consenti</b>.</p></div>
+</section>
+
+<section>
+  <h2>3. Riunioni online: registrare anche l'audio del Mac</h2>
+  <p>Per le riunioni su Meet, Zoom o Teams serve registrare anche le voci degli altri, che escono dalle casse o dalle cuffie del Mac. Windows e Linux lo permettono direttamente; <b>macOS no</b>. Serve un piccolo programma gratuito, <b>BlackHole</b>, che fa da «ponte»: si prepara una volta sola.</p>
+  <div class="flusso">
+    <div class="nodo"><b>Meet, Zoom, Teams</b>le voci degli altri</div>
+    <span class="freccia">→</span>
+    <div class="nodo arancio"><b>«Riunioni»</b>uscita multipla</div>
+    <span class="freccia">→</span>
+    <div class="colonna">
+      <div class="nodo verde"><b>Casse o cuffie</b>tu senti</div>
+      <div class="nodo verde"><b>BlackHole</b>il programma registra</div>
+    </div>
+  </div>
+  <p class="nota-schema">Schema: il suono della riunione va contemporaneamente a te e al programma.</p>
+
+  <h3>A. Installare BlackHole</h3>
+  <div class="passo"><span class="num">1</span><div><p>Apri la pagina <code>existential.audio/blackhole</code>, scegli <b>BlackHole 2ch</b> e lascia la tua email: ti arriva il link per scaricarlo gratis.<br>
+    <span style="color:#57606a;font-size:10pt">Se usi Homebrew puoi invece scrivere nel Terminale <code>brew install blackhole-2ch</code>.</span></p></div></div>
+  <div class="passo"><span class="num">2</span><div><p>Apri il file scaricato (finisce con <b>.pkg</b>) e segui l'installazione: <b>Continua</b>, <b>Accetta</b>, <b>Installa</b>. Ti chiede la password del Mac: è normale.</p></div></div>
+  <div class="passo"><span class="num">3</span><div><p><b>Riavvia il Mac.</b></p></div></div>
+</section>
+
+<section>
+  <h3>B. Creare l'uscita «Riunioni»</h3>
+  <div class="passo"><span class="num">1</span><div><p>Premi <span class="tasto">⌘ cmd</span> + <span class="tasto">spazio</span>, scrivi <b>Configurazione MIDI Audio</b> e premi <span class="tasto">invio</span>.</p></div></div>
+  <div class="passo"><span class="num">2</span><div><p>In basso a sinistra premi <b>+</b> e scegli <b>Crea dispositivo a uscita multipla</b> (se il Mac è in inglese: <i>Create Multi-Output Device</i>).</p></div></div>
+  <div class="passo"><span class="num">3</span><div><p>A destra spunta <b>Utilizza</b> accanto a:</p>
+    <ul><li><b>Altoparlanti MacBook</b> (o le casse o le cuffie che usi di solito) — mettile <b>per prime</b>;</li>
+    <li><b>BlackHole 2ch</b>, e spunta anche <b>Correzione deriva</b> sulla sua riga.</li></ul></div></div>
+  <div class="passo"><span class="num">4</span><div><p>Fai doppio clic sul nome del nuovo dispositivo, a sinistra, e chiamalo <b>Riunioni</b>.</p></div></div>
+  <div class="finto">
+    <div class="barra-titolo"><span class="pallini"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></span>Dispositivi audio</div>
+    <div class="contenuto">
+      <div class="lato"><div>Microfono MacBook</div><div>Altoparlanti MacBook</div><div>BlackHole 2ch</div><div class="sel">Riunioni</div>
+        <span class="piu">+ –</span></div>
+      <div class="destra"><b>Riunioni</b> · uscita multipla<br><br>
+        <table><tr><td>Utilizza</td><td>Dispositivo</td><td>Correzione deriva</td></tr>
+        <tr><td class="spunta">☑</td><td>Altoparlanti MacBook</td><td>☐</td></tr>
+        <tr><td class="spunta">☑</td><td>BlackHole 2ch</td><td class="spunta">☑</td></tr></table></div>
+    </div>
+  </div>
+  <p class="nota-schema">Schema di come deve risultare (i nomi esatti possono cambiare un po').</p>
+  <div class="box consiglio"><b class="titolo">💡 Usi le cuffie?</b>
+    <p>Crea una seconda uscita, per esempio <b>Riunioni cuffie</b>, spuntando le cuffie al posto degli altoparlanti. Le cuffie Bluetooth (come gli AirPods) a volte danno problemi: se senti scatti, prova con le cuffie a filo o con gli altoparlanti.</p></div>
+</section>
+
+<section>
+  <h2>4. Prima di ogni riunione online</h2>
+  <div class="passo"><span class="num">1</span><div><p>Apri il menu Apple › <b>Impostazioni di Sistema</b> › <b>Suono</b> e, in <b>Uscita</b>, scegli <b>Riunioni</b>.<br>
+    <span style="color:#57606a;font-size:10pt">Più veloce: tieni premuto <span class="tasto">⌥ option</span> e clicca l'icona dell'altoparlante nella barra in alto.</span></p></div></div>
+  <div class="passo"><span class="num">2</span><div><p>Apri <b>Registra e trascrivi</b>: la casella <b>Audio del computer</b> ora è attiva. Spunta sia <b>Microfono</b> sia <b>Audio del computer</b>.</p></div></div>
+  <div class="passo"><span class="num">3</span><div><p>Premi <span class="btn rosso">● Registra</span>. Quando parlano gli altri, deve muoversi la seconda barra verde.</p></div></div>
+  <figure class="piccola"><img src="../img/registrando.png" alt=""><figcaption>Entrambe le barre si muovono: il programma sente te e gli altri.</figcaption></figure>
+  <div class="passo"><span class="num">4</span><div><p>Finita la riunione, rimetti l'uscita di prima (per esempio <b>Altoparlanti MacBook</b>).</p></div></div>
+  <div class="box attenzione"><b class="titolo">🔈 Il volume non si regola con i tasti?</b>
+    <p>Con l'uscita «Riunioni» i tasti del volume del Mac non funzionano: è un limite di macOS. Regola il volume dentro Meet, Zoom o Teams, oppure rimetti l'uscita normale.</p></div>
+</section>
+
+<section>
+  <h2>5. Registrare e trascrivere</h2>
+  <p>Da qui in poi tutto funziona come su Windows e Linux: registri, premi <b>Trascrivi questa registrazione</b>, indichi quante persone parlano e aspetti. La guida generale spiega ogni passaggio con le immagini.</p>
+  <figure class="piccola"><img src="../img/trascrivi-fatto.png" alt=""><figcaption>Trascrizione finita: si apre da sola nel browser.</figcaption></figure>
+  <div class="box info"><b class="titolo">⏱️ Quanto ci vuole sul Mac?</b>
+    <p>Sui Mac con chip Apple di solito meno della durata della registrazione. Tieni il Mac collegato alla corrente durante le trascrizioni lunghe.</p></div>
+  <div class="box info"><b class="titolo">📁 Dove sono i file?</b>
+    <p>Registrazioni e trascrizioni sono in <b>Documenti › Registrazioni</b>. Per cambiare cartella usa <b>Cambia</b> in fondo alla finestra.</p></div>
+</section>
+
+<section>
+  <h2>6. Se qualcosa non va</h2>
+  <table>
+    <tr><td>La barra del microfono non si muove</td><td>Leggi il riquadro arancione del capitolo 2 (permesso per il microfono).</td></tr>
+    <tr><td>«Audio del computer» è grigio e non si può spuntare</td><td>BlackHole non è installato o il Mac non è stato riavviato. Installalo (capitolo 3), riavvia e riapri il programma.</td></tr>
+    <tr><td>La seconda barra non si muove durante la riunione</td><td>Controlla che in <b>Impostazioni di Sistema › Suono › Uscita</b> sia scelto <b>Riunioni</b>, e che nell'uscita «Riunioni» sia spuntato BlackHole 2ch.</td></tr>
+    <tr><td>Non sento più niente dal Mac</td><td>Nell'uscita «Riunioni» devono essere spuntati anche gli altoparlanti o le cuffie. Oppure rimetti l'uscita normale.</td></tr>
+    <tr><td>Audio a scatti nella riunione</td><td>Nell'uscita «Riunioni» metti per primi altoparlanti o cuffie e spunta <b>Correzione deriva</b> solo su BlackHole. Evita le cuffie Bluetooth.</td></tr>
+    <tr><td>«command not found: curl» o errori nel Terminale</td><td>Controlla di aver copiato la riga intera, senza spazi in più. Se l'errore resta, apri una segnalazione sul sito del progetto (pagina <b>Issues</b>) copiando il messaggio.</td></tr>
+    <tr><td>Il Mac dice che lo sviluppatore non può essere verificato</td><td>Apri il menu Apple › <b>Impostazioni di Sistema</b> › <b>Privacy e sicurezza</b>, scorri in basso e premi <b>Apri comunque</b>.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>7. Disinstallare</h2>
+  <h3>Il programma</h3>
+  <p>Nel Terminale incolla questa riga e premi <span class="tasto">invio</span>:</p>
+  <div class="comando">curl -LsSf https://raw.githubusercontent.com/sanellimatteo89-coder/registra-e-trascrivi/main/installa/disinstalla.sh | sh</div>
+  <p>Ti chiede se cancellare anche i modelli scaricati (circa 1,7 GB). <b>Le registrazioni e le trascrizioni non vengono mai cancellate.</b></p>
+  <h3>BlackHole e l'uscita «Riunioni» (se non ti servono più)</h3>
+  <ul>
+    <li>In <b>Configurazione MIDI Audio</b> seleziona <b>Riunioni</b> e premi <b>–</b>.</li>
+    <li>Per togliere BlackHole: se l'hai installato con Homebrew, <code>brew uninstall blackhole-2ch</code>; altrimenti segui le istruzioni di disinstallazione sulla pagina di BlackHole. Poi riavvia il Mac.</li>
+  </ul>
+  <div class="box info" style="margin-top:12mm"><b class="titolo">ℹ️ Il progetto</b>
+    <p>Registra e trascrivi è gratuito e libero: è nel <b>pubblico dominio</b>. BlackHole è un progetto separato, gratuito, di Existential Audio.</p>
+    <p>Sito, guida generale, aggiornamenti e segnalazioni: <code>github.com/sanellimatteo89-coder/registra-e-trascrivi</code></p></div>
+</section>

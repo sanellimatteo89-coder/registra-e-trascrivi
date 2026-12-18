@@ -1,6 +1,6 @@
 [project]
 name = "registra-trascrivi"
-version = "1.0.0"
+version = "1.0.1"
 description = "Registra riunioni (microfono + audio del computer) e trascrivile in locale, riconoscendo chi parla."
 readme = "README.md"
 license = "Unlicense"

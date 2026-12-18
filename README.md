@@ -46,7 +46,8 @@ curl -LsSf https://raw.githubusercontent.com/sanellimatteo89-coder/registra-e-tr
 Su Linux trovi poi il programma nel menu delle applicazioni e sul desktop; su macOS nella cartella **Applicazioni** della tua cartella utente.
 Su Linux, per un aspetto più nitido, conviene avere installato il pacchetto `python3-tk` (Debian/Ubuntu) o `tk` (Arch, Fedora): l'installazione lo usa se c'è.
 
-> 📖 **Guida passo passo con le immagini:** [Guida-Registra-e-trascrivi.pdf](https://github.com/sanellimatteo89-coder/registra-e-trascrivi/releases/latest/download/Guida-Registra-e-trascrivi.pdf)
+> 📖 **Guida passo passo con le immagini:** [Guida-Registra-e-trascrivi.pdf](https://github.com/sanellimatteo89-coder/registra-e-trascrivi/releases/latest/download/Guida-Registra-e-trascrivi.pdf)  
+> 🍎 **Su Mac:** [Guida-Mac.pdf](https://github.com/sanellimatteo89-coder/registra-e-trascrivi/releases/latest/download/Guida-Mac.pdf) (installazione, permesso del microfono, audio delle riunioni online con BlackHole)
 
 ## Come si usa
 
@@ -65,7 +66,7 @@ Impostazioni › Privacy e sicurezza › Microfono › attiva «Consenti alle ap
 
 <details><summary><b>Su macOS non registra l'audio del computer</b></summary>
 
-macOS non permette di registrare direttamente l'audio del computer. Installa il dispositivo gratuito [BlackHole](https://existential.audio/blackhole/), crea un «dispositivo multi-uscita» in *Configurazione MIDI Audio* e scegli BlackHole come microfono nel programma.
+macOS non permette di registrare direttamente l'audio del computer. Installa il dispositivo gratuito [BlackHole 2ch](https://existential.audio/blackhole/) e crea un'uscita multipla (altoparlanti + BlackHole) in *Configurazione MIDI Audio*: il programma riconosce BlackHole da solo. Tutti i passaggi sono nella [guida per Mac](https://github.com/sanellimatteo89-coder/registra-e-trascrivi/releases/latest/download/Guida-Mac.pdf).
 </details>
 
 <details><summary><b>Le voci sono sbagliate o troppe</b></summary>
