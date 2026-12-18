@@ -126,7 +126,7 @@ Struttura del codice (`src/registra_trascrivi/`):
 
 Non sono un programmatore. Avevo bisogno di registrare e trascrivere le riunioni senza mandare l'audio a servizi esterni, e ho descritto quello che mi serviva a **Claude** (l'intelligenza artificiale di Anthropic): **il codice è stato scritto interamente da Claude**, su mie indicazioni, e lo uso per le mie riunioni.
 
-Segnalazioni e miglioramenti sono benvenuti: apri una [issue](https://github.com/sanellimatteo89-coder/registra-e-trascrivi/issues).
+Segnalazioni e miglioramenti sono benvenuti: apri una [issue](https://github.com/sanellimatteo89-coder/registra-e-trascrivi/issues) o proponi un push.
 
 ## Licenza
 
