@@ -1,0 +1,47 @@
+[project]
+name = "registra-trascrivi"
+version = "1.0.0"
+description = "Registra riunioni (microfono + audio del computer) e trascrivile in locale, riconoscendo chi parla."
+readme = "README.md"
+license = "Unlicense"
+license-files = ["LICENSE"]
+authors = [{ name = "Matteo Sanelli" }]
+requires-python = ">=3.10"
+keywords = ["trascrizione", "whisper", "diarization", "registratore", "riunioni", "speech-to-text"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Natural Language :: Italian",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+# Versioni provate insieme. faster-whisper.decode_audio non funziona con PyAV 19:
+# per questo la decodifica dell'audio è fatta in proprio (vedi audio.py).
+dependencies = [
+    "faster-whisper~=1.2.1",
+    "ctranslate2~=4.9.0",
+    "av>=14,<20",
+    "sherpa-onnx~=2.0.2",
+    "numpy>=1.26,<3",
+    "soundcard~=0.4.6",
+    "soundfile>=0.13",
+]
+
+[project.urls]
+Homepage = "https://github.com/sanellimatteo89-coder/registra-e-trascrivi"
+Issues = "https://github.com/sanellimatteo89-coder/registra-e-trascrivi/issues"
+
+# Comando da terminale (con console) e comando per la finestra (senza console su Windows)
+[project.scripts]
+registra-trascrivi = "registra_trascrivi.__main__:main"
+
+[project.gui-scripts]
+registra-trascrivi-app = "registra_trascrivi.app:avvia"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/registra_trascrivi"]

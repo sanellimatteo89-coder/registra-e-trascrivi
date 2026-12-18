@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Registra e trascrivi – Guida passo passo</title>
+<!-- Sorgente della guida in PDF. Si rigenera con: python3 docs/guida/crea_pdf.py -->
+<style>
+@page { size: A4; margin: 16mm 16mm 18mm; }
+* { box-sizing: border-box; }
+body { font: 11.5pt/1.55 "Noto Sans", "Segoe UI", system-ui, sans-serif; color: #1f2328; margin: 0; }
+h1 { font-size: 30pt; line-height: 1.1; margin: 0 0 6mm; color: #1f4f8a; }
+h2 { font-size: 17pt; color: #1f4f8a; margin: 0 0 4mm; padding-top: 2mm;
+     border-bottom: 2px solid #dbe5f1; padding-bottom: 2mm; }
+h3 { font-size: 12.5pt; margin: 6mm 0 2mm; }
+p { margin: 0 0 3mm; }
+.copertina { height: 255mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.copertina img { width: 46mm; margin: 0 auto 8mm; }
+.copertina .sotto { font-size: 14pt; color: #57606a; max-width: 140mm; margin: 0 auto 14mm; }
+.copertina .in-breve { display: flex; gap: 6mm; justify-content: center; }
+.copertina .in-breve div { background: #f2f6fb; border-radius: 4mm; padding: 5mm; width: 50mm; font-size: 11pt; }
+.copertina .in-breve b { display: block; font-size: 22pt; color: #2b6cb0; }
+section { break-before: page; }
+.passo { display: flex; gap: 4mm; margin: 0 0 4mm; align-items: flex-start; break-inside: avoid; }
+.num { flex: none; width: 9mm; height: 9mm; border-radius: 50%; background: #2b6cb0; color: #fff;
+       font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 12pt; }
+.passo div p:last-child { margin: 0; }
+figure { margin: 3mm 0 6mm; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d7de; border-radius: 2mm;
+             box-shadow: 0 1mm 3mm rgba(0,0,0,.08); }
+figure.piccola img { max-height: 70mm; }
+figcaption { font-size: 9.5pt; color: #57606a; margin-top: 2mm; }
+.box { border-radius: 3mm; padding: 4mm 5mm; margin: 4mm 0; break-inside: avoid; }
+.box p:last-child { margin: 0; }
+.consiglio { background: #eef6ee; border-left: 4px solid #2f9a48; }
+.attenzione { background: #fff5e8; border-left: 4px solid #e07020; }
+.info { background: #f2f6fb; border-left: 4px solid #2b6cb0; }
+.box b.titolo { display: block; margin-bottom: 1mm; }
+code, .tasto { font-family: "Noto Sans Mono", Consolas, monospace; font-size: 10pt; }
+.tasto { border: 1px solid #c9d3df; border-bottom-width: 2px; border-radius: 1.5mm; padding: 0 1.5mm; background: #fafbfc; }
+.comando { background: #1f2328; color: #e6edf3; padding: 3mm 4mm; border-radius: 2mm; font-size: 9pt;
+           word-break: break-all; font-family: "Noto Sans Mono", Consolas, monospace; margin: 2mm 0 4mm; }
+.btn { display: inline-block; padding: 0 2mm; border-radius: 1.5mm; font-weight: 700; color: #fff; }
+.rosso { background: #d0353b; } .blu { background: #2b6cb0; } .nero { background: #1f2328; }
+table { border-collapse: collapse; width: 100%; font-size: 10.5pt; }
+td { border-top: 1px solid #e3e3e0; padding: 2.5mm 2mm; vertical-align: top; }
+td:first-child { font-weight: 600; width: 40%; }
+.due { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.indice { list-style: none; padding: 0; font-size: 12pt; }
+.indice li { padding: 1.5mm 0; border-bottom: 1px dotted #d0d7de; }
+.fine { font-size: 9.5pt; color: #57606a; }
+</style>
+</head>
+<body>
+
+<div class="copertina">
+  <img src="../../src/registra_trascrivi/risorse/icona.png" alt="">
+  <h1>Registra e trascrivi</h1>
+  <p class="sotto">Guida passo passo: dall'installazione alla prima trascrizione, con le immagini di ogni schermata.</p>
+  <div class="in-breve">
+    <div><b>1</b>Registri la riunione</div>
+    <div><b>2</b>Premi «Trascrivi»</div>
+    <div><b>3</b>Leggi chi ha detto cosa</div>
+  </div>
+</div>
+
+<section>
+  <h2>Prima di cominciare</h2>
+  <p><b>Registra e trascrivi</b> fa due cose: registra le riunioni (dal vivo oppure online, come Meet, Zoom o Teams) e poi le trasforma in testo scritto, indicando <b>chi</b> sta parlando.</p>
+  <p>Tutto avviene sul tuo computer: l'audio non viene mai mandato su internet. È gratuito e non serve creare nessun account.</p>
+
+  <h3>Cosa ti serve</h3>
+  <ul>
+    <li>Un computer con <b>Windows 10 o 11</b>, <b>Linux</b> oppure <b>macOS</b>.</li>
+    <li>Circa <b>3 GB di spazio libero</b>.</li>
+    <li><b>Internet</b>, solo per l'installazione: il programma scarica una volta i «modelli», cioè i file che gli permettono di capire le voci.</li>
+    <li>Un microfono: quello del portatile va bene; uno esterno, appoggiato al centro del tavolo, va meglio.</li>
+  </ul>
+
+  <div class="box attenzione"><b class="titolo">⚠️ Una regola importante</b>
+    <p>Prima di registrare, <b>avvisa sempre le persone presenti</b> e chiedi se sono d'accordo.</p></div>
+
+  <h3>In questa guida</h3>
+  <ul class="indice">
+    <li>1. Installare il programma</li>
+    <li>2. Registrare una riunione</li>
+    <li>3. Trascrivere la registrazione</li>
+    <li>4. Leggere la trascrizione e dare i nomi alle voci</li>
+    <li>5. Il glossario: nomi e sigle scritti giusti</li>
+    <li>6. Se qualcosa non va</li>
+    <li>7. Aggiornare o disinstallare</li>
+  </ul>
+</section>
+
+<section>
+  <h2>1. Installare il programma</h2>
+  <p>Si fa una volta sola e ci vogliono circa 10-15 minuti, quasi tutti di download. Non servono password di amministratore.</p>
+
+  <h3>Su Windows</h3>
+  <div class="passo"><span class="num">1</span><div><p>Apri questa pagina nel browser:<br><code>github.com/sanellimatteo89-coder/registra-e-trascrivi</code></p></div></div>
+  <div class="passo"><span class="num">2</span><div><p>Nella sezione <b>Installazione › Windows</b> clicca su <b>Installa-Windows.bat</b>. Il file finisce nella cartella <b>Download</b>. Se il browser avvisa che il file «non viene scaricato comunemente», scegli <b>Mantieni</b>.</p></div></div>
+  <div class="passo"><span class="num">3</span><div><p>Apri la cartella Download e fai <b>doppio clic</b> su <b>Installa-Windows.bat</b>.</p></div></div>
+  <div class="passo"><span class="num">4</span><div><p>Windows potrebbe mostrare una finestra blu con scritto <b>«Windows ha protetto il PC»</b>. È normale per i programmi gratuiti poco diffusi: clicca su <b>Ulteriori informazioni</b> e poi su <b>Esegui comunque</b>.</p></div></div>
+  <div class="passo"><span class="num">5</span><div><p>Si apre una finestra nera con delle scritte che scorrono: <b>non chiuderla</b> e aspetta. Se Windows chiede il permesso di installare «Microsoft Visual C++», rispondi <b>Sì</b>.</p></div></div>
+  <div class="passo"><span class="num">6</span><div><p>Quando compare <b>FATTO</b>, premi <span class="tasto">Invio</span>. Sul desktop trovi l'icona <b>Registra e trascrivi</b>.</p></div></div>
+
+  <h3>Su Linux e macOS</h3>
+  <div class="passo"><span class="num">1</span><div><p>Apri il <b>Terminale</b> (su macOS: cercalo con <span class="tasto">⌘</span> + <span class="tasto">Spazio</span> scrivendo «Terminale»).</p></div></div>
+  <div class="passo"><span class="num">2</span><div><p>Copia questa riga, incollala nel Terminale e premi <span class="tasto">Invio</span>:</p>
+    <div class="comando">curl -LsSf https://raw.githubusercontent.com/sanellimatteo89-coder/registra-e-trascrivi/main/installa/installa.sh | sh</div></div></div>
+  <div class="passo"><span class="num">3</span><div><p>Aspetta la scritta <b>FATTO</b>. Il programma è nel menu delle applicazioni (Linux) o nella cartella <b>Applicazioni</b> della tua cartella utente (macOS).</p></div></div>
+
+  <div class="box consiglio"><b class="titolo">💡 Buono a sapersi</b>
+    <p>La prima installazione scarica circa 2 GB. Se la connessione è lenta ci vuole un po' di più: puoi lasciare il computer acceso e fare altro.</p></div>
+</section>
+
+<section>
+  <h2>2. Registrare una riunione</h2>
+  <div class="passo"><span class="num">1</span><div><p>Apri <b>Registra e trascrivi</b> dall'icona. Si apre la scheda <b>Registra</b>.</p></div></div>
+  <figure class="piccola"><img src="../img/registra.png" alt=""><figcaption>La scheda Registra, pronta per partire.</figcaption></figure>
+  <div class="passo"><span class="num">2</span><div><p>Scegli cosa registrare:</p>
+    <ul><li><b>Microfono</b>: la tua voce e quella di chi è nella stanza. Se hai più microfoni, scegli quello giusto dal menu accanto.</li>
+    <li><b>Audio del computer</b>: le voci di chi partecipa da remoto (Meet, Zoom, Teams…). Lascialo spuntato anche per le riunioni miste.</li></ul></div></div>
+  <div class="passo"><span class="num">3</span><div><p>Premi il pulsante <span class="btn rosso">● Registra</span>. L'orologio parte e le <b>barre verdi</b> si muovono quando qualcuno parla: così sai che sta funzionando.</p></div></div>
+  <figure class="piccola"><img src="../img/registrando.png" alt=""><figcaption>Registrazione in corso: le barre verdi mostrano il volume.</figcaption></figure>
+</section>
+
+<section>
+  <div class="passo"><span class="num">4</span><div><p>Durante la riunione puoi <b>ridurre a icona</b> la finestra e usare il computer normalmente. Il computer non va in sospensione mentre registri.</p></div></div>
+  <div class="passo"><span class="num">5</span><div><p>Alla fine premi <span class="btn nero">■ Ferma e salva</span>. Dopo qualche secondo compare <b>Salvata</b> con il nome del file.</p></div></div>
+  <figure class="piccola"><img src="../img/salvata.png" alt=""><figcaption>Registrazione salvata. Da qui puoi passare subito alla trascrizione.</figcaption></figure>
+
+  <div class="box info"><b class="titolo">📁 Dove finiscono le registrazioni?</b>
+    <p>Nella cartella <b>Documenti › Registrazioni</b>. Per cambiarla, usa <b>Cambia</b> in fondo alla finestra; <b>Apri</b> mostra la cartella.</p></div>
+  <div class="box consiglio"><b class="titolo">🛟 E se si spegne il computer?</b>
+    <p>Nessun problema: l'audio viene salvato mentre registri. Alla riapertura il programma ti chiede se vuoi recuperare la registrazione: rispondi <b>Sì</b>.</p></div>
+</section>
+
+<section>
+  <h2>3. Trascrivere la registrazione</h2>
+  <div class="passo"><span class="num">1</span><div><p>Subito dopo aver registrato, premi <b>Trascrivi questa registrazione</b>. Oppure apri la scheda <b>Trascrivi</b> e premi <b>Scegli…</b> per prendere un file qualsiasi: va bene anche un audio di WhatsApp, un video o un file registrato con il telefono.</p></div></div>
+  <div class="passo"><span class="num">2</span><div><p>In <b>Persone che parlano</b> scegli quante persone hanno parlato. <b>È il dettaglio che conta di più</b> per riconoscere bene le voci. Se non lo sai, lascia «Non lo so».</p></div></div>
+  <div class="passo"><span class="num">3</span><div><p>Controlla la <b>Lingua</b> e premi <span class="btn blu">Trascrivi</span>.</p></div></div>
+  <figure class="piccola"><img src="../img/trascrivi.png" alt=""><figcaption>File scelto, 3 persone, lingua italiana: si può partire.</figcaption></figure>
+</section>
+
+<section>
+  <div class="passo"><span class="num">4</span><div><p>Aspetta. La barra blu avanza e nel riquadro sotto vedi comparire il testo man mano che viene scritto.</p></div></div>
+  <figure class="piccola"><img src="../img/trascrivendo.png" alt=""><figcaption>Trascrizione in corso.</figcaption></figure>
+  <div class="box info"><b class="titolo">⏱️ Quanto ci vuole?</b>
+    <p>Più o meno quanto dura la registrazione: per un'ora di riunione, circa un'ora. Puoi continuare a usare il computer, anche se andrà un po' più lento. Per fermare tutto, premi <b>Annulla</b>.</p></div>
+  <div class="passo"><span class="num">5</span><div><p>Quando ha finito, la trascrizione <b>si apre da sola</b> nel browser. I pulsanti in basso servono a riaprirla in seguito.</p></div></div>
+  <figure class="piccola"><img src="../img/trascrivi-fatto.png" alt=""><figcaption>Fatto! La trascrizione è salvata accanto alla registrazione.</figcaption></figure>
+</section>
+
+<section>
+  <h2>4. Leggere la trascrizione e dare i nomi alle voci</h2>
+  <p>Ogni persona ha un <b>colore</b> e all'inizio si chiama «Voce 1», «Voce 2» e così via, nell'ordine in cui prende la parola.</p>
+  <div class="due">
+    <figure><img src="../img/risultato-voci.png" alt=""><figcaption>Prima: «Voce 1», «Voce 2», «Voce 3».</figcaption></figure>
+    <figure><img src="../img/risultato.png" alt=""><figcaption>Dopo: con i nomi scritti nel riquadro «Voci».</figcaption></figure>
+  </div>
+  <div class="passo"><span class="num">1</span><div><p>Leggi le prime righe e capisci chi è «Voce 1».</p></div></div>
+  <div class="passo"><span class="num">2</span><div><p>Nel riquadro <b>Voci</b>, clicca su «Voce 1» e scrivi il nome. Il nome cambia <b>in tutto il testo</b>. Fai lo stesso con le altre voci.</p></div></div>
+  <div class="passo"><span class="num">3</span><div><p>Usa <b>Copia tutto il testo</b> per incollarlo in una mail o in un documento, oppure <b>Stampa o salva in PDF</b>.</p></div></div>
+  <div class="box attenzione"><b class="titolo">✍️ Rileggi le parti importanti</b>
+    <p>La trascrizione è automatica: di solito è molto precisa, ma può sbagliare qualche parola o attribuire una frase alla persona sbagliata, soprattutto quando si parla in due contemporaneamente. Prima di usarla per decisioni importanti, controlla i passaggi chiave riascoltando l'audio (accanto a ogni frase c'è il minuto esatto).</p></div>
+</section>
+
+<section>
+  <h2>5. Il glossario: nomi e sigle scritti giusti</h2>
+  <p>Il programma conosce le parole comuni, ma non può sapere come si scrivono i cognomi dei tuoi colleghi o le sigle della tua associazione. Puoi insegnarglieli una volta per tutte.</p>
+  <div class="passo"><span class="num">1</span><div><p>In fondo alla finestra premi <b>Glossario</b>.</p></div></div>
+  <div class="passo"><span class="num">2</span><div><p>Scrivi un nome o una sigla <b>per riga</b>. Le righe che iniziano con <code>#</code> sono note e vengono ignorate.</p></div></div>
+  <div class="passo"><span class="num">3</span><div><p>Premi <b>Salva</b>. Vale per tutte le trascrizioni successive.</p></div></div>
+  <figure class="piccola"><img src="../img/glossario.png" alt=""><figcaption>Un esempio di glossario.</figcaption></figure>
+  <div class="box consiglio"><b class="titolo">💡 Consiglio</b>
+    <p>Metti solo le parole difficili o insolite: bastano poche decine di righe.</p></div>
+</section>
+
+<section>
+  <h2>6. Se qualcosa non va</h2>
+  <table>
+    <tr><td>La barra del microfono non si muove (Windows)</td><td>Apri <b>Impostazioni › Privacy e sicurezza › Microfono</b> e attiva «Consenti alle app desktop di accedere al microfono». Controlla anche di aver scelto il microfono giusto nel menu.</td></tr>
+    <tr><td>La barra del microfono non si muove (macOS)</td><td><b>Impostazioni di Sistema › Privacy e sicurezza › Microfono</b>: consenti l'accesso.</td></tr>
+    <tr><td>Non registra le voci della videochiamata</td><td>Controlla che <b>Audio del computer</b> sia spuntato e che l'audio della chiamata esca dalle casse o dalle cuffie predefinite del computer. Su macOS serve il programma gratuito <b>BlackHole</b> (istruzioni sul sito del progetto).</td></tr>
+    <tr><td>Le voci sono confuse o sono troppe</td><td>Ritrascrivi indicando il <b>numero esatto</b> di persone. Per le registrazioni future, metti il microfono al centro, vicino a chi parla.</td></tr>
+    <tr><td>Nomi o sigle scritti male</td><td>Aggiungili al <b>Glossario</b> e ritrascrivi: la nuova trascrizione viene salvata accanto alla vecchia, senza cancellarla.</td></tr>
+    <tr><td>Il computer è molto lento durante la trascrizione</td><td>È normale: sta lavorando parecchio. Puoi lanciare la trascrizione quando non usi il computer, per esempio in pausa pranzo.</td></tr>
+    <tr><td>Compare un messaggio di errore</td><td>Leggi il messaggio: di solito dice cosa manca. Se non si risolve, apri una segnalazione sul sito del progetto (pagina <b>Issues</b>) e allega il file <code>registro.log</code> indicato nel messaggio.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>7. Aggiornare o disinstallare</h2>
+  <h3>Aggiornare</h3>
+  <p>Ripeti l'installazione (capitolo 1): installa l'ultima versione e lascia al loro posto registrazioni, glossario e impostazioni. I modelli non vengono riscaricati.</p>
+  <h3>Disinstallare</h3>
+  <ul>
+    <li><b>Windows</b>: sul sito del progetto scarica <b>Disinstalla-Windows.bat</b> e fai doppio clic.</li>
+    <li><b>Linux e macOS</b>: nel Terminale incolla
+      <div class="comando">curl -LsSf https://raw.githubusercontent.com/sanellimatteo89-coder/registra-e-trascrivi/main/installa/disinstalla.sh | sh</div></li>
+  </ul>
+  <p>Ti verrà chiesto se cancellare anche i modelli scaricati (circa 1,7 GB). <b>Le registrazioni e le trascrizioni non vengono mai cancellate.</b></p>
+
+  <div class="box info" style="margin-top:12mm"><b class="titolo">ℹ️ Il progetto</b>
+    <p>Registra e trascrivi è gratuito e libero: è nel <b>pubblico dominio</b>, quindi puoi usarlo, copiarlo e regalarlo senza limiti. Il codice è stato scritto da Claude, un'intelligenza artificiale, su indicazione dell'autore.</p>
+    <p>Sito, aggiornamenti e segnalazioni: <code>github.com/sanellimatteo89-coder/registra-e-trascrivi</code></p></div>
+</section>
+
+</body>
+</html>

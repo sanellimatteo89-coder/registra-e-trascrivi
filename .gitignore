@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+graphify-out/
+# mai pubblicare registrazioni, trascrizioni o glossari personali
+*.mp3
+*.wav
+*.flac
+*.m4a
+*trascrizione*.md
+*trascrizione*.html
+glossario.txt
+docs/_prove/
