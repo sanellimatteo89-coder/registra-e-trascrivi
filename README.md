@@ -20,6 +20,7 @@ Windows · Linux · macOS
 - 📝 **Trascrive** in italiano (o in altre lingue) con [Whisper](https://github.com/openai/whisper), uno dei migliori modelli di riconoscimento vocale.
 - 🗣️ **Riconosce chi parla** e colora ogni voce in modo diverso. Nella trascrizione puoi scrivere i nomi delle persone e si aggiornano in tutto il testo.
 - 📚 **Glossario**: scrivi una volta nomi, cognomi e sigle che usi spesso e verranno scritti giusti.
+- 🧾 **Scrive la bozza del verbale** con un'intelligenza artificiale che gira sul tuo computer: se gli dai un verbale già fatto, il nuovo segue la stessa forma. Il programma guarda la memoria del computer e consiglia il modello più adatto.
 - 📄 Salva la trascrizione accanto all'audio in due formati: una **pagina da leggere, copiare e stampare** (si apre nel browser) e un **file di testo** (Markdown).
 
 <p align="center"><img src="docs/img/risultato.png" width="640" alt="Esempio di trascrizione con le voci colorate"></p>
@@ -53,7 +54,8 @@ Su Linux, per un aspetto più nitido, conviene avere installato il pacchetto `py
 
 1. **Registra**: spunta *Microfono* e, per le riunioni online, *Audio del computer*. Premi **● Registra**. Alla fine premi **■ Ferma e salva**.
 2. **Trascrivi**: premi *Trascrivi questa registrazione* (oppure apri la scheda **Trascrivi** e scegli un file qualsiasi: mp3, wav, m4a, video…). Indica quante persone parlano, se lo sai: aiuta molto.
-3. Quando ha finito, la trascrizione si apre da sola. Scrivi i nomi al posto di «Voce 1», «Voce 2»…
+3. Quando ha finito, la trascrizione si apre da sola. Con **Nomi delle voci…** scrivi chi è «Voce 1», «Voce 2»…
+4. **Verbale** (facoltativo): premi *Scrivi il verbale…*, se vuoi scegli un tuo verbale d'esempio (Word, LibreOffice, PDF o testo) e aggiungi ciò che la registrazione non dice (data, presenti, ordine del giorno). Il programma scrive una bozza con gli stessi titoli e le stesse formule e la salva in **Word, LibreOffice o PDF** (oltre che in testo .md). I dati mancanti restano [da completare] e accanto a ogni decisione c'è il minuto della registrazione, per controllare. Senza esempio usa una forma classica: dati della seduta, presenti, ordine del giorno, un resoconto per ogni punto, chiusura e firme.
 
 Quanto ci mette? Su un portatile recente, più o meno quanto dura la registrazione (un'ora di riunione ≈ un'ora di trascrizione). Puoi continuare a usare il computer nel frattempo.
 
@@ -94,7 +96,7 @@ Rilancia l'installazione: installa l'ultima versione e lascia al loro posto impo
 
 ## Privacy
 
-L'audio viene elaborato solo sul tuo computer. Il programma si collega a internet soltanto per scaricare i modelli la prima volta (da Hugging Face e da GitHub). Ricordati comunque di **avvisare le persone** prima di registrarle.
+L'audio, le trascrizioni e i verbali vengono elaborati solo sul tuo computer, anche dall'intelligenza artificiale. Il programma si collega a internet soltanto per scaricare i modelli la prima volta (da Hugging Face e da GitHub). Ricordati comunque di **avvisare le persone** prima di registrarle.
 
 ## Per chi usa il terminale
 
@@ -102,11 +104,15 @@ L'audio viene elaborato solo sul tuo computer. Il programma si collega a interne
 registra-trascrivi                                   # apre la finestra
 registra-trascrivi trascrivi riunione.mp3 --voci 4   # trascrive da riga di comando
 registra-trascrivi trascrivi intervista.m4a --lingua en
+registra-trascrivi verbale "riunione - trascrizione.md" --esempio vecchio-verbale.docx --info "Presenti: …" --formati docx,pdf
+registra-trascrivi risorse                           # memoria del computer e modello consigliato per i verbali
 registra-trascrivi prepara                           # scarica subito i modelli
 registra-trascrivi cartelle                          # mostra dove sono i file del programma
 ```
 
-Nel file `impostazioni.json` (cartella di configurazione) si possono cambiare il modello di Whisper (`modello_whisper`), il modello delle voci (`modello_voci`: `3dspeaker`, `titanet`, `wespeaker`) e il dispositivo (`dispositivo`: `cpu` oppure `cuda` con scheda NVIDIA).
+Nel file `impostazioni.json` (cartella di configurazione) si possono cambiare il modello di Whisper (`modello_whisper`), il modello delle voci (`modello_voci`: `3dspeaker`, `titanet`, `wespeaker`) e il dispositivo (`dispositivo`: `cpu` oppure `cuda` con scheda NVIDIA). Per il verbale: `modello_verbale` (`leggero`, `equilibrato`, `migliore` oppure il percorso di un file `.gguf`) e `server_verbale`, l'indirizzo di un server già attivo compatibile con l'API OpenAI (per esempio `http://127.0.0.1:11434` per Ollama o `http://127.0.0.1:1234` per LM Studio), con `modello_server` per il nome del modello da usare.
+
+**Il verbale** si fa in tre passaggi, pensati per modelli piccoli e riunioni lunghe: dal verbale d'esempio si ricava una volta sola uno *schema* con segnaposto (salvato solo sul tuo computer, in `schemi-verbale/` nella cartella di configurazione: si può correggere a mano); la trascrizione viene divisa in parti di circa un quarto d'ora e da ognuna si estraggono gli *appunti* (argomenti, decisioni, compiti, dati, con il minuto); infine lo schema viene compilato con gli appunti. Il modello gira con [llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama-server` ufficiale, scaricato la prima volta se non è già installato), solo durante il lavoro e solo su `127.0.0.1`. I modelli proposti sono [Qwen3 4B](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF), [Qwen3.5 9B](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) e [Qwen3.6 35B-A3B](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF), tutti con licenza Apache 2.0.
 
 **Come funziona:** l'audio viene letto con [PyAV](https://github.com/PyAV-Org/PyAV); [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) capisce *chi parla quando*; [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (modello *large-v3-turbo*) trascrive con il tempo di ogni parola, e ogni parola viene assegnata alla voce che stava parlando. La registrazione usa [SoundCard](https://github.com/bastibe/SoundCard). L'installazione usa [uv](https://docs.astral.sh/uv/), che scarica Python 3.12 in un ambiente separato senza toccare il resto del sistema.
 
@@ -114,10 +120,15 @@ Struttura del codice (`src/registra_trascrivi/`):
 
 | File | Cosa fa |
 |---|---|
-| `app.py` | la finestra (schede Registra e Trascrivi) |
+| `app.py` | la finestra (schede Registra, Trascrivi e Verbale) |
 | `registratore.py` | registrazione, unione delle tracce, recupero dopo un blocco |
 | `trascrittore.py` | riconoscimento delle voci e trascrizione |
-| `esporta.py` | salvataggio in Markdown e HTML |
+| `esporta.py` | salvataggio in Markdown, HTML e JSON; nomi delle voci |
+| `verbale.py` | bozza di verbale: schema, appunti, compilazione |
+| `motore.py` | llama.cpp: download, avvio e richieste |
+| `computer.py` | memoria del computer e modello consigliato |
+| `documenti.py` | lettura dei verbali d'esempio (.docx, .odt, .pdf, .md, .txt) |
+| `formati.py` | salvataggio del verbale in Word, LibreOffice e PDF |
 | `audio.py` | lettura dei file audio e video |
 | `percorsi.py` | cartelle e impostazioni sui tre sistemi |
 | `collegamenti.py` | icone nel menu e sul desktop |

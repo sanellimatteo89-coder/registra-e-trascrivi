@@ -10,7 +10,8 @@ if (Test-Path $rt) {
 }
 & $uv tool uninstall registra-trascrivi
 if ($dati -and (Test-Path $dati)) {
-    $r = Read-Host "Cancello anche i modelli scaricati (circa 1,7 GB) in $dati ? [s/N]"
+    $gb = [math]::Round(((Get-ChildItem -Recurse -File $dati | Measure-Object -Sum Length).Sum) / 1GB, 1)
+    $r = Read-Host "Cancello anche i modelli scaricati ($gb GB) in $dati ? [s/N]"
     if ($r -match '^(s|si)$') { Remove-Item -Recurse -Force $dati; Write-Host 'Modelli cancellati.' }
 }
 Write-Host "Impostazioni e glossario restano in $env:APPDATA\RegistraTrascrivi (cancellali a mano se non servono)."

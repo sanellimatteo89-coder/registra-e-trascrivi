@@ -1,7 +1,8 @@
-"""La finestra del programma: scheda «Registra» e scheda «Trascrivi».
+"""La finestra del programma: schede «Registra», «Trascrivi» e «Verbale».
 
-La trascrizione gira in un processo separato (lo stesso programma lanciato da
-riga di comando), così la finestra resta reattiva e si può annullare in ogni momento.
+Trascrizione e verbale girano in un processo separato (lo stesso programma
+lanciato da riga di comando), così la finestra resta reattiva e si possono
+annullare in ogni momento. Un solo lavoro pesante alla volta.
 """
 from __future__ import annotations
 
@@ -65,6 +66,27 @@ class Livello(tk.Canvas):
         self.itemconfigure(self._r, fill=ROSSO if frazione > 0.95 else VERDE)
 
 
+class Pannello:
+    """Pulsante principale, avanzamento e pulsanti finali di una scheda che avvia un lavoro."""
+
+    def __init__(self, f: ttk.Frame, riga: int, testo: str, comando, cosa: str, riga_finale: int) -> None:
+        self.testo, self.cosa, self.riga_finale = testo, cosa, riga_finale
+        self.bottone = ttk.Button(f, text=testo, style="Blu.TButton", command=comando)
+        self.bottone.grid(row=riga, column=0, columnspan=3, pady=(20, 12))
+        self.v_fase = tk.StringVar(value="")
+        ttk.Label(f, textvariable=self.v_fase, style="Carta.TLabel", wraplength=500
+                  ).grid(row=riga + 1, column=0, columnspan=3, sticky="w")
+        self.barra = ttk.Progressbar(f, maximum=100)
+        self.barra.grid(row=riga + 2, column=0, columnspan=3, sticky="ew", pady=(4, 8))
+        self.riga_fatto = ttk.Frame(f, style="Carta.TFrame")  # compare a lavoro finito
+
+    def inizia(self) -> None:
+        self.riga_fatto.grid_forget()
+        self.bottone.configure(text="Annulla")
+        self.barra.configure(value=0)
+        self.v_fase.set("Avvio…")
+
+
 class App:
     def __init__(self) -> None:
         self.file_log = _configura_registro()
@@ -79,9 +101,11 @@ class App:
 
         self.reg = None              # registratore attivo
         self.salvataggio = None      # thread che unisce le tracce
-        self.proc = None             # processo di trascrizione
+        self.proc = None             # processo di trascrizione o verbale in corso
+        self.lavoro = None           # pannello del lavoro in corso (vedi Pannello)
         self.coda: queue.Queue = queue.Queue()
-        self.risultato: tuple[Path, Path] | None = None
+        self.risultato: tuple[Path, Path] | None = None          # ultima trascrizione
+        self.risultato_verbale: tuple[Path, Path] | None = None
         self.in_chiusura = False
         self.annullata = False
 
@@ -90,6 +114,7 @@ class App:
         self.schede.pack(fill="both", expand=True, padx=16, pady=(4, 0))
         self._scheda_registra()
         self._scheda_trascrivi()
+        self._scheda_verbale()
         self._piede()
 
         self.root.protocol("WM_DELETE_WINDOW", self.chiudi)
@@ -379,14 +404,7 @@ class App:
         self.c_lingua.set(next((k for k, v in LINGUE.items() if v == self.imp["lingua"]), "Italiano"))
         self.c_lingua.grid(row=3, column=1, sticky="w", padx=10, pady=(12, 0))
 
-        self.b_trascrivi = ttk.Button(f, text="Trascrivi", style="Blu.TButton", command=self.trascrivi)
-        self.b_trascrivi.grid(row=4, column=0, columnspan=3, pady=(20, 12))
-
-        self.v_fase = tk.StringVar(value="")
-        ttk.Label(f, textvariable=self.v_fase, style="Carta.TLabel").grid(row=5, column=0, columnspan=3,
-                                                                          sticky="w")
-        self.barra = ttk.Progressbar(f, maximum=100)
-        self.barra.grid(row=6, column=0, columnspan=3, sticky="ew", pady=(4, 8))
+        self.p_trascrivi = Pannello(f, 4, "Trascrivi", self.trascrivi, "La trascrizione", riga_finale=8)
 
         # anteprima del testo mentre viene trascritto
         self.anteprima = tk.Text(f, height=9, wrap="word", relief="flat", bg=SFONDO, fg=TESTO,
@@ -395,13 +413,12 @@ class App:
         self.anteprima.grid(row=7, column=0, columnspan=3, sticky="nsew")
         f.rowconfigure(7, weight=1)
 
-        self.riga_fatto = ttk.Frame(f, style="Carta.TFrame")
-        ttk.Button(self.riga_fatto, text="Apri trascrizione",
+        r = self.p_trascrivi.riga_fatto
+        ttk.Button(r, text="Apri trascrizione",
                    command=lambda: self.risultato and apri(self.risultato[1])).pack(side="left", padx=4)
-        ttk.Button(self.riga_fatto, text="Apri file di testo (.md)",
-                   command=lambda: self.risultato and apri(self.risultato[0])).pack(side="left", padx=4)
-        ttk.Button(self.riga_fatto, text="Apri cartella",
-                   command=lambda: self.risultato and apri(self.risultato[0].parent)).pack(side="left", padx=4)
+        ttk.Button(r, text="Nomi delle voci…",
+                   command=lambda: self.risultato and self.nomi_voci(self.risultato[0])).pack(side="left", padx=4)
+        ttk.Button(r, text="Scrivi il verbale…", command=self._vai_a_verbale).pack(side="left", padx=4)
 
     def scegli_file(self) -> None:
         from .audio import ESTENSIONI
@@ -421,10 +438,7 @@ class App:
         self.anteprima.configure(state="disabled")
 
     def trascrivi(self) -> None:
-        if self.proc:  # il pulsante in quel momento è «Annulla»
-            if self.proc and messagebox.askyesno(NOME, "Vuoi annullare la trascrizione in corso?"):
-                self.annullata = True
-                self.proc.terminate()
+        if self._annulla_se_in_corso(self.p_trascrivi):
             return
         percorso = self.v_file.get().strip()
         if not percorso or not Path(percorso).is_file():
@@ -435,24 +449,40 @@ class App:
         lingua = LINGUE.get(self.c_lingua.get(), "it")
         self.imp["lingua"] = lingua
         salva_impostazioni(self.imp)
+        self.risultato = None
+        self._avvia_lavoro(self.p_trascrivi, ["trascrivi", percorso, "--voci", voci,
+                                              "--lingua", lingua or "auto"])
+        self._scrivi_anteprima(f"{Path(percorso).name}\n", svuota=True)
 
-        cmd = [_python_con_console(), "-m", "registra_trascrivi", "trascrivi", percorso,
-               "--voci", voci, "--lingua", lingua or "auto", "--macchina"]
+    # ------------------------------------------------------------------
+    # Lavori in un processo separato (trascrizione e verbale)
+    # ------------------------------------------------------------------
+    def _annulla_se_in_corso(self, pannello: "Pannello") -> bool:
+        """Se c'è già un lavoro: dal suo pulsante chiede se annullarlo, altrimenti avvisa.
+        Restituisce True se il nuovo lavoro non deve partire."""
+        if not self.proc:
+            return False
+        if self.lavoro is pannello:  # il pulsante in quel momento è «Annulla»
+            if messagebox.askyesno(NOME, f"Vuoi annullare {pannello.cosa.lower()} in corso?"):
+                self.annullata = True
+                self.proc.terminate()
+        else:
+            messagebox.showinfo(NOME, f"Aspetta che finisca {self.lavoro.cosa.lower()} in corso.")
+        return True
+
+    def _avvia_lavoro(self, pannello: "Pannello", argomenti: list[str]) -> None:
+        cmd = [_python_con_console(), "-m", "registra_trascrivi", *argomenti, "--macchina"]
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
         flag = 0x08000000 if SISTEMA == "windows" else 0  # CREATE_NO_WINDOW: niente console nera
         self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                      encoding="utf-8", errors="replace", env=env, creationflags=flag)
         threading.Thread(target=self._leggi_processo, args=(self.proc,), daemon=True).start()
-        self.risultato = None
+        self.lavoro = pannello
         self.annullata = False
-        self.riga_fatto.grid_forget()
-        self.b_trascrivi.configure(text="Annulla")
-        self.barra.configure(value=0)
-        self.v_fase.set("Avvio…")
-        self._scrivi_anteprima(f"{Path(percorso).name}\n", svuota=True)
+        pannello.inizia()
 
     def _leggi_processo(self, proc: subprocess.Popen) -> None:
-        """Thread: passa alla finestra le righe del processo di trascrizione."""
+        """Thread: passa alla finestra le righe del processo."""
         ultime: list[str] = []
         for riga in proc.stdout:
             riga = riga.rstrip("\n")
@@ -466,42 +496,280 @@ class App:
         try:
             while True:
                 tipo, dati = self.coda.get_nowait()
+                p = self.lavoro
                 if tipo == "avanza" and dati[0] == "file":
-                    self.risultato = (Path(dati[1]), Path(dati[2]))
+                    file = (Path(dati[1]), Path(dati[2]))
+                    if p is self.p_trascrivi:
+                        self.risultato = file
+                    else:
+                        self.risultato_verbale = file
                 elif tipo == "avanza":
                     fase, pct, msg = dati[0], float(dati[1]), dati[2]
-                    self.barra.configure(value=pct)
+                    p.barra.configure(value=pct)
                     if fase == "testo":
-                        self.v_fase.set(f"Trascrivo… {pct:.0f}%")
+                        p.v_fase.set(f"Trascrivo… {pct:.0f}%")
                         self._scrivi_anteprima(msg)
                     else:
-                        self.v_fase.set(msg)
-                        if fase in ("audio", "fatto") or "non riuscit" in msg:
+                        p.v_fase.set(msg)
+                        if p is self.p_trascrivi and (fase in ("audio", "fatto") or "non riuscit" in msg):
                             self._scrivi_anteprima(msg)
                 else:
-                    self._trascrizione_finita(*dati)
+                    self._lavoro_finito(*dati)
         except queue.Empty:
             pass
         self.root.after(100, self._leggi_coda)
 
-    def _trascrizione_finita(self, codice: int, ultime: list[str]) -> None:
-        self.proc = None
-        self.b_trascrivi.configure(text="Trascrivi")
-        if codice == 0 and self.risultato:
-            self.barra.configure(value=100)
-            self.v_fase.set(f"Fatto: {self.risultato[1].name}")
-            self.riga_fatto.grid(row=8, column=0, columnspan=3, pady=(12, 0))
-            apri(self.risultato[1])
+    def _lavoro_finito(self, codice: int, ultime: list[str]) -> None:
+        p, self.proc, self.lavoro = self.lavoro, None, None
+        file = self.risultato if p is self.p_trascrivi else self.risultato_verbale
+        p.bottone.configure(text=p.testo)
+        if codice == 0 and file:
+            p.barra.configure(value=100)
+            p.v_fase.set(f"Fatto: {file[1].name}")
+            p.riga_fatto.grid(row=p.riga_finale, column=0, columnspan=3, pady=(12, 0))
+            if p is self.p_trascrivi:
+                self.v_trascrizione.set(str(file[0]))
+            apri(file[1])
         elif self.in_chiusura:
             return
         elif self.annullata:
-            self.v_fase.set("Trascrizione annullata.")
-            self.barra.configure(value=0)
+            p.v_fase.set("Annullato.")
+            p.barra.configure(value=0)
         else:
-            self.v_fase.set("La trascrizione non è riuscita.")
-            log.error("trascrizione fallita (%s):\n%s", codice, "\n".join(ultime))
-            messagebox.showerror(NOME, "La trascrizione non è riuscita.\n\n" + "\n".join(ultime[-6:])
+            p.v_fase.set(f"{p.cosa} non è riuscit{'a' if p.cosa.startswith('La') else 'o'}.")
+            log.error("%s fallito (%s):\n%s", p.cosa, codice, "\n".join(ultime))
+            messagebox.showerror(NOME, p.v_fase.get() + "\n\n" + "\n".join(ultime[-6:])
                                  + f"\n\nDettagli in: {self.file_log}")
+
+    # ------------------------------------------------------------------
+    # Nomi delle voci
+    # ------------------------------------------------------------------
+    def nomi_voci(self, trascrizione: Path) -> None:
+        """Finestra per dare un nome a ogni voce; riscrive la trascrizione con i nomi."""
+        from .esporta import carica, rinomina
+        try:
+            dati = carica(trascrizione)
+        except (OSError, ValueError):
+            messagebox.showwarning(NOME, "Questa trascrizione è stata fatta con una versione precedente "
+                                         "del programma: per dare i nomi alle voci va rifatta.")
+            return
+        voci = sorted({b["voce"] for b in dati["blocchi"] if b["voce"] is not None})
+        if not voci:
+            messagebox.showinfo(NOME, "In questa trascrizione non sono state distinte le voci.")
+            return
+        finestra = tk.Toplevel(self.root, bg=CARTA)
+        finestra.title("Nomi delle voci")
+        finestra.transient(self.root)
+        tk.Label(finestra, text="Scrivi chi è ogni voce. Sotto c'è una sua frase, per riconoscerla.\n"
+                                "Lascia vuoto se non lo sai.", bg=CARTA, fg=TENUE, justify="left"
+                 ).pack(anchor="w", padx=16, pady=(14, 8))
+        # con molte voci l'elenco scorre
+        tela = tk.Canvas(finestra, bg=CARTA, highlightthickness=0, width=560)
+        w = tk.Frame(tela, bg=CARTA)
+        tela.create_window((0, 0), window=w, anchor="nw")
+        w.bind("<Configure>", lambda e: tela.configure(scrollregion=tela.bbox("all")))
+        tela.pack(fill="both", expand=True)
+        # dimensioni: si decidono a fine funzione, quando le righe ci sono tutte
+        campi: dict[int, tk.StringVar] = {}
+        for n, v in enumerate(voci):
+            frase = next((b for b in dati["blocchi"] if b["voce"] == v and len(b["testo"].split()) >= 8),
+                         next(b for b in dati["blocchi"] if b["voce"] == v))
+            esempio = frase["testo"] if len(frase["testo"]) < 110 else frase["testo"][:107] + "…"
+            minuto = f"{int(frase['inizio']) // 60}:{int(frase['inizio']) % 60:02d}"
+            tk.Label(w, text=f"Voce {v}", bg=CARTA, fg=TESTO).grid(row=1 + 2 * n, column=0, sticky="nw",
+                                                                    padx=(16, 8), pady=(6, 0))
+            campi[v] = tk.StringVar(value=dati["nomi"].get(str(v), ""))
+            ttk.Entry(w, textvariable=campi[v], width=30).grid(row=1 + 2 * n, column=1, sticky="ew",
+                                                                padx=(0, 16), pady=(6, 0))
+            tk.Label(w, text=f"{minuto}  «{esempio}»", bg=CARTA, fg=TENUE, font=self.f_piccolo,
+                     wraplength=420, justify="left").grid(row=2 + 2 * n, column=1, sticky="w", padx=(0, 16))
+
+        w.update_idletasks()
+        tela.configure(height=min(w.winfo_reqheight(), 460), width=w.winfo_reqwidth())
+        if w.winfo_reqheight() > 460:
+            barra = ttk.Scrollbar(finestra, orient="vertical", command=tela.yview)
+            tela.configure(yscrollcommand=barra.set)
+            barra.pack(side="right", fill="y", padx=(0, 6), before=tela)
+            for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+                finestra.bind_all(ev, lambda e: tela.yview_scroll(
+                    -1 if getattr(e, "num", 0) == 4 or getattr(e, "delta", 0) > 0 else 1, "units"))
+
+        def chiudi():
+            finestra.unbind_all("<MouseWheel>")
+            finestra.unbind_all("<Button-4>")
+            finestra.unbind_all("<Button-5>")
+            finestra.destroy()
+
+        def salva():
+            rinomina(trascrizione, {v: c.get() for v, c in campi.items()})
+            chiudi()
+            apri(Path(trascrizione).with_suffix(".html"))
+
+        finestra.protocol("WM_DELETE_WINDOW", chiudi)
+        riga = tk.Frame(finestra, bg=CARTA)
+        riga.pack(side="bottom", anchor="e", padx=16, pady=12, before=tela)
+        ttk.Button(riga, text="Annulla", command=chiudi).pack(side="left", padx=8)
+        ttk.Button(riga, text="Salva", command=salva).pack(side="left")
+
+    # ------------------------------------------------------------------
+    # Scheda «Verbale»
+    # ------------------------------------------------------------------
+    def _vai_a_verbale(self) -> None:
+        if self.risultato:
+            self.v_trascrizione.set(str(self.risultato[0]))
+        self.schede.select(2)
+
+    def _scheda_verbale(self) -> None:
+        from .computer import CATALOGO, consiglia, gia_scaricato, modello_per_id
+        f = ttk.Frame(self.schede, style="Carta.TFrame", padding=20)
+        self.schede.add(f, text="  Verbale  ")
+        f.columnconfigure(1, weight=1)
+
+        def riga_file(r: int, etichetta: str, var: tk.StringVar, scegli) -> None:
+            ttk.Label(f, text=etichetta, style="Carta.TLabel").grid(row=r, column=0, sticky="w", pady=(0, 10))
+            e = ttk.Entry(f, textvariable=var)
+            e.grid(row=r, column=1, sticky="ew", padx=10, pady=(0, 10))
+            var.trace_add("write", lambda *_: e.after_idle(lambda: e.xview_moveto(1)))
+            ttk.Button(f, text="Scegli…", command=scegli).grid(row=r, column=2, pady=(0, 10))
+
+        self.v_trascrizione = tk.StringVar()
+        riga_file(0, "Trascrizione", self.v_trascrizione, self._scegli_trascrizione)
+        self.v_esempio = tk.StringVar(value=self.imp.get("esempio_verbale", ""))
+        riga_file(1, "Verbale d'esempio", self.v_esempio, self._scegli_esempio)
+        ttk.Label(f, text="Un verbale già scritto (Word, LibreOffice, PDF o testo): il nuovo seguirà la "
+                          "stessa forma. Facoltativo.", style="Tenue.TLabel", wraplength=440
+                  ).grid(row=2, column=1, columnspan=2, sticky="w", padx=10, pady=(0, 10))
+
+        ttk.Label(f, text="Da aggiungere", style="Carta.TLabel").grid(row=3, column=0, sticky="nw")
+        self.t_info = tk.Text(f, height=4, wrap="word", relief="flat", bg=SFONDO, fg=TESTO, padx=8, pady=6,
+                              font="TkTextFont", highlightthickness=1, highlightbackground=BORDO,
+                              highlightcolor=BLU, undo=True)
+        self.t_info.grid(row=3, column=1, columnspan=2, sticky="ew", padx=(10, 0))
+        ttk.Label(f, text="Facoltativo: data, luogo, presenti e assenti, ordine del giorno, numero del "
+                          "verbale… Quello che non scrivi resta [da completare].", style="Tenue.TLabel",
+                  wraplength=440).grid(row=4, column=1, columnspan=2, sticky="w", padx=10)
+
+        # modello di intelligenza artificiale: consigliato in base al computer
+        consigliato, perche = consiglia()
+        self.modelli = {m.nome: m.id for m in CATALOGO}
+        self.modelli["Un mio file GGUF…"] = "gguf"
+        ttk.Label(f, text="Intelligenza artificiale", style="Carta.TLabel").grid(row=5, column=0, sticky="w",
+                                                                                 pady=(12, 0))
+        self.c_modello = ttk.Combobox(f, values=list(self.modelli), state="readonly", width=32)
+        scelta = self.imp.get("modello_verbale", "")
+        if scelta.endswith(".gguf"):
+            self.modelli[Path(scelta).name] = scelta
+            self.c_modello.configure(values=list(self.modelli))
+            self.c_modello.set(Path(scelta).name)
+        else:
+            m = modello_per_id(scelta) if scelta else (consigliato or CATALOGO[0])
+            self.c_modello.set(m.nome)
+        self.c_modello.grid(row=5, column=1, sticky="w", padx=10, pady=(12, 0))
+        self.l_modello = ttk.Label(f, style="Tenue.TLabel", wraplength=440)
+        self.l_modello.grid(row=6, column=1, columnspan=2, sticky="w", padx=10)
+
+        def mostra_modello(evento=None):
+            id_ = self.modelli.get(self.c_modello.get(), "")
+            if id_ == "gguf":
+                p = filedialog.askopenfilename(parent=self.root, title="Scegli un modello GGUF",
+                                               filetypes=[("Modelli GGUF", "*.gguf")])
+                if not p:
+                    self.c_modello.set((consigliato or CATALOGO[0]).nome)
+                    return mostra_modello(evento)
+                self.modelli[Path(p).name] = p
+                self.c_modello.configure(values=list(self.modelli))
+                self.c_modello.set(Path(p).name)
+                id_ = p
+            if evento is not None:  # scelta fatta dall'utente: la si ricorda
+                self.imp["modello_verbale"] = id_
+                salva_impostazioni(self.imp)
+            if id_.endswith(".gguf"):
+                self.l_modello.configure(text="Modello scelto da te.")
+                return
+            m = modello_per_id(id_)
+            testo = perche if consigliato and m.id == consigliato.id else \
+                f"{m.descrizione.capitalize()}. Consigliato: {consigliato.nome if consigliato else 'nessuno'}."
+            if consigliato is None or m.ram_minima > consigliato.ram_minima:
+                testo += " Attenzione: per questo computer potrebbe essere troppo pesante."
+            if not gia_scaricato(m):
+                testo += f" Al primo uso scarica {m.dimensione / 1e9:.1f} GB.".replace(".", ",", 1)
+            self.l_modello.configure(text=testo)
+
+        self.c_modello.bind("<<ComboboxSelected>>", mostra_modello)
+        mostra_modello()
+
+        # formati in cui salvare il verbale (il .md di testo c'è sempre)
+        from .formati import FORMATI
+        ttk.Label(f, text="Salva in", style="Carta.TLabel").grid(row=7, column=0, sticky="w", pady=(12, 0))
+        riga_f = ttk.Frame(f, style="Carta.TFrame")
+        riga_f.grid(row=7, column=1, columnspan=2, sticky="w", padx=6, pady=(12, 0))
+        scelti = self.imp.get("formati_verbale", ["docx"])
+        self.v_formati = {k: tk.BooleanVar(value=k in scelti) for k in FORMATI}
+        for k, nome in FORMATI.items():
+            ttk.Checkbutton(riga_f, text=nome, variable=self.v_formati[k], style="Carta.TCheckbutton"
+                            ).pack(side="left", padx=(4, 12))
+
+        self.p_verbale = Pannello(f, 8, "Scrivi il verbale", self.scrivi_verbale, "Il verbale", riga_finale=11)
+        r = self.p_verbale.riga_fatto
+        ttk.Button(r, text="Apri verbale",
+                   command=lambda: self.risultato_verbale and apri(self.risultato_verbale[1])
+                   ).pack(side="left", padx=4)
+        ttk.Button(r, text="Apri cartella",
+                   command=lambda: self.risultato_verbale and apri(self.risultato_verbale[0].parent)
+                   ).pack(side="left", padx=4)
+        ttk.Button(r, text="Testo (.md)",
+                   command=lambda: self.risultato_verbale and apri(self.risultato_verbale[0])
+                   ).pack(side="left", padx=4)
+        ttk.Button(r, text="Correggi lo schema", command=self._apri_schema).pack(side="left", padx=4)
+        ttk.Label(f, text="Il verbale è una bozza: rileggilo sempre. Tutto resta sul tuo computer.",
+                  style="Tenue.TLabel").grid(row=12, column=0, columnspan=3, sticky="w", pady=(10, 0))
+
+    def _scegli_trascrizione(self) -> None:
+        p = filedialog.askopenfilename(
+            parent=self.root, title="Scegli la trascrizione", initialdir=str(cartella_registrazioni(self.imp)),
+            filetypes=[("Trascrizioni", "*trascrizione*.md *trascrizione*.html"), ("Tutti i file", "*")])
+        if p:
+            self.v_trascrizione.set(p)
+
+    def _scegli_esempio(self) -> None:
+        from .documenti import ESTENSIONI
+        p = filedialog.askopenfilename(parent=self.root, title="Scegli un verbale d'esempio",
+                                       filetypes=[("Documenti", ESTENSIONI), ("Tutti i file", "*")])
+        if p:
+            self.v_esempio.set(p)
+
+    def _apri_schema(self) -> None:
+        """Apre lo schema ricavato dal verbale d'esempio, per correggerlo a mano."""
+        from .verbale import file_schema
+        esempio = self.v_esempio.get().strip()
+        if esempio and Path(esempio).is_file() and file_schema(Path(esempio)).exists():
+            apri(file_schema(Path(esempio)))
+            messagebox.showinfo(NOME, "Puoi correggere lo schema e salvarlo: "
+                                      "i prossimi verbali lo useranno così.", parent=self.root)
+        else:
+            messagebox.showinfo(NOME, "Senza verbale d'esempio si usa uno schema generico.")
+
+    def scrivi_verbale(self) -> None:
+        if self._annulla_se_in_corso(self.p_verbale):
+            return
+        t = self.v_trascrizione.get().strip()
+        if not t or not Path(t).with_suffix(".json").is_file():
+            messagebox.showwarning(NOME, "Scegli una trascrizione fatta con questa versione del programma "
+                                         "(accanto al file .md deve esserci il file .json).")
+            return
+        esempio = self.v_esempio.get().strip()
+        if esempio and not Path(esempio).is_file():
+            messagebox.showwarning(NOME, "Il verbale d'esempio non si trova più: sceglilo di nuovo.")
+            return
+        self.imp["esempio_verbale"] = esempio
+        self.imp["formati_verbale"] = [k for k, v in self.v_formati.items() if v.get()]
+        salva_impostazioni(self.imp)
+        argomenti = ["verbale", t, "--info", self.t_info.get("1.0", "end").strip(),
+                     "--formati", ",".join(self.imp["formati_verbale"]) or "md"]
+        if esempio:
+            argomenti += ["--esempio", esempio]
+        self.risultato_verbale = None
+        self._avvia_lavoro(self.p_verbale, argomenti)
 
     # ------------------------------------------------------------------
     # Glossario e cartella
@@ -560,7 +828,7 @@ class App:
             self.root.after(300, self.chiudi)
             return
         if self.proc:
-            if not messagebox.askyesno(NOME, "C'è una trascrizione in corso. Vuoi annullarla e uscire?"):
+            if not messagebox.askyesno(NOME, f"{self.lavoro.cosa} è in corso. Vuoi annullare e uscire?"):
                 return
             self.in_chiusura = True
             self.proc.terminate()

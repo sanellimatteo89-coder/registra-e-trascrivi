@@ -11,7 +11,8 @@ if [ -x "$BIN/registra-trascrivi" ]; then
 fi
 "$UV" tool uninstall registra-trascrivi
 if [ -n "${DATI:-}" ] && [ -d "$DATI" ]; then
-  printf "Cancello anche i modelli scaricati (circa 1,7 GB) in %s? [s/N] " "$DATI"
+  PESO="$(du -sh "$DATI" 2>/dev/null | cut -f1)"
+  printf "Cancello anche i modelli scaricati (%s) in %s? [s/N] " "${PESO:-?}" "$DATI"
   read -r r </dev/tty || r=n
   case "$r" in s|S|si|sì) rm -rf -- "$DATI"; echo "Modelli cancellati." ;; esac
 fi

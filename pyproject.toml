@@ -1,6 +1,6 @@
 [project]
 name = "registra-trascrivi"
-version = "1.0.1"
+version = "1.1.0"
 description = "Registra riunioni (microfono + audio del computer) e trascrivile in locale, riconoscendo chi parla."
 readme = "README.md"
 license = "Unlicense"
@@ -26,6 +26,8 @@ dependencies = [
     "numpy>=1.26,<3",
     "soundcard~=0.4.6",
     "soundfile>=0.13",
+    "pypdf>=6,<8",            # per leggere i verbali d'esempio in PDF
+    "fpdf2>=2.8,<3",          # per salvare il verbale in PDF
 ]
 
 [project.urls]

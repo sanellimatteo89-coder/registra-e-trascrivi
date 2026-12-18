@@ -2,6 +2,8 @@
 
     registra-trascrivi                       apre la finestra
     registra-trascrivi trascrivi FILE [--voci N] [--lingua it|en|…|auto]
+    registra-trascrivi verbale TRASCRIZIONE [--esempio VERBALE] [--info "…"] [--formati docx,odt,pdf]
+    registra-trascrivi risorse               mostra il computer e il modello consigliato per i verbali
     registra-trascrivi prepara               scarica subito i modelli (circa 1,7 GB)
     registra-trascrivi collegamenti          crea le icone nel menu e sul desktop
     registra-trascrivi collegamenti --rimuovi
@@ -29,6 +31,13 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--voci", type=int, default=0, help="quante persone parlano (0 = automatico)")
     t.add_argument("--lingua", default=None, help="it, en, es, fr, de… oppure auto")
     t.add_argument("--macchina", action="store_true", help=argparse.SUPPRESS)  # usato dalla finestra
+    v = sub.add_parser("verbale", help="scrive la bozza di verbale da una trascrizione")
+    v.add_argument("trascrizione", help="il file «… - trascrizione.md» (o .html, .json)")
+    v.add_argument("--esempio", default=None, help="un verbale d'esempio (.docx, .pdf, .md, .txt)")
+    v.add_argument("--info", default="", help="informazioni da aggiungere (data, presenti, ordine del giorno…)")
+    v.add_argument("--formati", default=None, help="docx, odt, pdf separati da virgole (oltre al .md)")
+    v.add_argument("--macchina", action="store_true", help=argparse.SUPPRESS)
+    sub.add_parser("risorse", help="mostra il computer e il modello consigliato per i verbali")
     sub.add_parser("prepara", help="scarica subito i modelli")
     c = sub.add_parser("collegamenti", help="crea (o toglie) le icone del programma")
     c.add_argument("--rimuovi", action="store_true")
@@ -49,6 +58,24 @@ def main(argv: list[str] | None = None) -> int:
             print(f"@@file\t{md}\t{html}", flush=True)
         else:
             print(f"\nTrascrizione salvata:\n  {html}\n  {md}")
+    elif a.comando == "verbale":
+        from .verbale import crea_verbale
+        formati = None if a.formati is None else [x.strip() for x in a.formati.split(",") if x.strip()]
+        md, html = crea_verbale(a.trascrizione, a.esempio, a.info,
+                                avanza=_avanza_macchina if a.macchina else None, formati=formati)
+        if a.macchina:
+            print(f"@@file\t{md}\t{html}", flush=True)
+        else:
+            print(f"\nVerbale salvato:\n  {html}\n  {md}")
+    elif a.comando == "risorse":
+        from .computer import CATALOGO, consiglia, rileva
+        r = rileva()
+        m, perche = consiglia(r)
+        print(f"Computer: {r.descrizione()}\n{perche}")
+        for x in CATALOGO:
+            segno = "→" if m and x.id == m.id else " "
+            print(f" {segno} {x.nome}: {x.descrizione} ({x.dimensione / 1e9:.1f} GB, "
+                  f"consigliati {x.ram_minima} GB di memoria)")
     elif a.comando == "prepara":
         from .trascrittore import prepara
         prepara()

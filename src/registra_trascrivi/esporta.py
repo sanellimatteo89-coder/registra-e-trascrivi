@@ -2,11 +2,13 @@
 
 L'HTML si apre nel browser: si possono dare i nomi alle voci (si aggiornano in
 tutto il testo), copiare tutto e stampare. Funziona anche senza internet.
+Il JSON conserva i dati strutturati: serve per i nomi delle voci e per il verbale.
 """
 from __future__ import annotations
 
 import datetime
 import html
+import json
 from pathlib import Path
 from typing import NamedTuple
 
@@ -43,66 +45,108 @@ def _percorso_libero(cartella: Path, base: str) -> Path:
 
 def salva_trascrizione(audio: Path, durata: float, blocchi: list[Blocco],
                        dettagli: dict[str, str]) -> tuple[Path, Path]:
-    base = audio.stem
-    md = _percorso_libero(audio.parent, base)
-    htm = md.with_suffix(".html")
-
-    # Le voci si numerano nell'ordine in cui parlano la prima volta
-    ordine: dict[int, int] = {}
-    tempo: dict[int, float] = {}
+    """Salva la trascrizione in tre file accanto all'audio: .md, .html e .json
+    (il .json contiene i dati strutturati, usati per i nomi delle voci e per il verbale)."""
+    # Le voci si numerano 1, 2, 3… nell'ordine in cui parlano la prima volta
+    numero: dict[int, int] = {}
     for b in blocchi:
         if b.voce is not None:
-            ordine.setdefault(b.voce, len(ordine))
-            tempo[b.voce] = tempo.get(b.voce, 0) + (b.fine - b.inizio)
+            numero.setdefault(b.voce, len(numero) + 1)
+    dati = {
+        "versione": 1,
+        "titolo": audio.stem,
+        "info": {"File": audio.name, "Durata": _ts(durata),
+                 "Trascritto il": f"{datetime.datetime.now():%d/%m/%Y %H:%M}", **dettagli},
+        "durata": durata,
+        "nomi": {},  # {"1": "Anna", …}: si riempie con rinomina()
+        "blocchi": [{"inizio": round(b.inizio, 2), "fine": round(b.fine, 2),
+                     "voce": numero.get(b.voce) if b.voce is not None else None, "testo": b.testo}
+                    for b in blocchi],
+    }
+    md = _percorso_libero(audio.parent, audio.stem)
+    scrivi(md, dati)
+    return md, md.with_suffix(".html")
 
-    info = {"File": audio.name, "Durata": _ts(durata),
-            "Trascritto il": f"{datetime.datetime.now():%d/%m/%Y %H:%M}", **dettagli}
+
+def carica(trascrizione: Path) -> dict:
+    """I dati strutturati di una trascrizione (dal .json accanto al .md o all'.html)."""
+    return json.loads(Path(trascrizione).with_suffix(".json").read_text(encoding="utf-8"))
+
+
+def rinomina(trascrizione: Path, nomi: dict[int, str]) -> None:
+    """Dà un nome alle voci e riscrive .md, .html e .json con i nomi al posto di «Voce N»."""
+    dati = carica(trascrizione)
+    dati["nomi"] = {str(k): v.strip() for k, v in nomi.items() if v and v.strip()}
+    scrivi(Path(trascrizione).with_suffix(".md"), dati)
+
+
+def etichetta(dati: dict, voce: int | None) -> str:
+    return "" if voce is None else dati["nomi"].get(str(voce)) or f"Voce {voce}"
+
+
+def _scrivi_sicuro(p: Path, testo: str) -> None:
+    tmp = p.with_name(p.name + ".parziale")
+    tmp.write_text(testo, encoding="utf-8")
+    tmp.replace(p)
+
+
+def scrivi(md: Path, dati: dict) -> None:
+    """Scrive i tre file della trascrizione a partire dai dati strutturati."""
+    blocchi = dati["blocchi"]
+    tempo: dict[int, float] = {}
+    for b in blocchi:
+        if b["voce"] is not None:
+            tempo[b["voce"]] = tempo.get(b["voce"], 0) + (b["fine"] - b["inizio"])
+    voci = sorted(tempo)
+    info = dati["info"]
+
+    def stile(v: int) -> tuple[str, str]:
+        return SEGNI[(v - 1) % len(SEGNI)], COLORI[(v - 1) % len(COLORI)]
 
     # --- Markdown -------------------------------------------------------
-    righe = [f"# Trascrizione: {base}", ""]
+    righe = [f"# Trascrizione: {dati['titolo']}", ""]
     righe += [f"- **{k}:** {v}" for k, v in info.items()]
     righe += ["- **Nota:** trascrizione automatica, da verificare nei punti importanti", ""]
-    if ordine:
+    if voci:
         righe += ["## Voci", ""]
-        for v, i in ordine.items():
-            righe.append(f"- {SEGNI[i % len(SEGNI)]} **Voce {i + 1}** · parla per {_durata_voce(tempo[v])}")
-        righe += ["", "> Per dare un nome alle voci: cerca e sostituisci «Voce 1» con il nome "
-                      "della persona, e così via.", ""]
+        for v in voci:
+            righe.append(f"- {stile(v)[0]} **{etichetta(dati, v)}** · parla per {_durata_voce(tempo[v])}")
+        if not dati["nomi"]:
+            righe += ["", "> Per dare un nome alle voci usa «Nomi delle voci» nel programma, oppure cerca "
+                          "e sostituisci «Voce 1» con il nome della persona, e così via."]
+        righe.append("")
     righe += ["---", ""]
     for b in blocchi:
-        if b.voce is None:
-            righe += [f"`{_ts(b.inizio)}`  ", b.testo, ""]
+        if b["voce"] is None:
+            righe += [f"`{_ts(b['inizio'])}`  ", b["testo"], ""]
         else:
-            i = ordine[b.voce]
-            righe += [f"{SEGNI[i % len(SEGNI)]} **Voce {i + 1}** · `{_ts(b.inizio)}`  ", b.testo, ""]
-    tmp = md.with_suffix(".md.parziale")
-    tmp.write_text("\n".join(righe), encoding="utf-8")
-    tmp.replace(md)
+            righe += [f"{stile(b['voce'])[0]} **{etichetta(dati, b['voce'])}** · `{_ts(b['inizio'])}`  ",
+                      b["testo"], ""]
+    _scrivi_sicuro(md, "\n".join(righe))
 
     # --- HTML -----------------------------------------------------------
     e = html.escape
     voci_html = "".join(
-        f'<li style="--c:{COLORI[i % len(COLORI)]}"><span class="pallino"></span>'
-        f'<input data-voce="{i + 1}" value="Voce {i + 1}" aria-label="Nome della voce {i + 1}">'
+        f'<li style="--c:{stile(v)[1]}"><span class="pallino"></span>'
+        f'<input data-voce="{v}" value="{e(etichetta(dati, v))}" aria-label="Nome della voce {v}">'
         f'<span class="tempo">parla per {e(_durata_voce(tempo[v]))}</span></li>'
-        for v, i in ordine.items())
+        for v in voci)
     corpo = []
     for b in blocchi:
-        if b.voce is None:
+        if b["voce"] is None:
             chi, colore = "", "var(--testo)"
         else:
-            i = ordine[b.voce]
-            colore = COLORI[i % len(COLORI)]
-            chi = f'<span class="chi" data-voce="{i + 1}">Voce {i + 1}</span>'
-        corpo.append(f'<p class="blocco" style="--c:{colore}">{chi}<span class="ora">{_ts(b.inizio)}</span>'
-                     f'<span class="testo">{e(b.testo)}</span></p>')
-    dati = "".join(f"<dt>{e(k)}</dt><dd>{e(str(v))}</dd>" for k, v in info.items())
+            colore = stile(b["voce"])[1]
+            chi = f'<span class="chi" data-voce="{b["voce"]}">{e(etichetta(dati, b["voce"]))}</span>'
+        corpo.append(f'<p class="blocco" style="--c:{colore}">{chi}<span class="ora">{_ts(b["inizio"])}</span>'
+                     f'<span class="testo">{e(b["testo"])}</span></p>')
+    dati_html = "".join(f"<dt>{e(k)}</dt><dd>{e(str(v))}</dd>" for k, v in info.items())
     sezione_voci = (f'<section class="voci"><h2>Voci</h2><ul>{voci_html}</ul>'
                     '<p class="aiuto">Scrivi i nomi qui sopra: si aggiornano in tutto il testo.</p></section>'
-                    if ordine else "")
-    htm.write_text(_MODELLO_HTML.format(
-        titolo=e(base), dati=dati, voci=sezione_voci, corpo="\n".join(corpo)), encoding="utf-8")
-    return md, htm
+                    if voci else "")
+    _scrivi_sicuro(md.with_suffix(".html"), _MODELLO_HTML.format(
+        titolo=e(dati["titolo"]), dati=dati_html, voci=sezione_voci, corpo="\n".join(corpo)))
+    _scrivi_sicuro(md.with_suffix(".json"), json.dumps(dati, ensure_ascii=False, indent=1))
 
 
 _MODELLO_HTML = """<!doctype html>
