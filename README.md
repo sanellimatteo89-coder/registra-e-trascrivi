@@ -61,6 +61,11 @@ Quanto ci mette? Su un portatile recente, più o meno quanto dura la registrazio
 
 ## Domande frequenti
 
+<details><summary><b>L'installazione si ferma (Windows)</b></summary>
+
+Se qualcosa va storto, la finestra resta aperta con il messaggio d'errore e sul **Desktop** compare il file **Registra-e-trascrivi-installazione.txt**. Contiene solo informazioni tecniche: allegalo a una [segnalazione](https://github.com/sanellimatteo89-coder/registra-e-trascrivi/issues) o mandalo a chi ti ha dato il programma. Nelle reti di università e aziende l'installazione usa il proxy impostato in Windows. Se la rete blocca GitHub, prova da un'altra connessione, per esempio da casa o con l'hotspot del telefono.
+</details>
+
 <details><summary><b>Il microfono non registra niente (Windows)</b></summary>
 
 Impostazioni › Privacy e sicurezza › Microfono › attiva «Consenti alle app desktop di accedere al microfono».

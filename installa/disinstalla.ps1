@@ -1,19 +1,18 @@
-# Disinstalla "Registra e trascrivi" da Windows. Registrazioni e trascrizioni NON vengono toccate.
-[Console]::OutputEncoding = [Text.Encoding]::UTF8
-$uv = (Get-Command uv -ErrorAction SilentlyContinue).Source
-if (-not $uv) { $uv = Join-Path $HOME '.local\bin\uv.exe' }
-$rt = Join-Path ((& $uv tool dir --bin).Trim()) 'registra-trascrivi.exe'
-$dati = $null
-if (Test-Path $rt) {
-    $dati = ((& $rt cartelle) -match '^Modelli' -replace '^Modelli e registro:\s*', '')
-    & $rt collegamenti --rimuovi
+# Windows: scarica Disinstalla-Windows.bat dell'ultima versione pubblicata e lo avvia.
+# Lo scaricano anche i file Disinstalla-Windows.bat delle versioni 1.0.0-1.1.0.
+#   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/sanellimatteo89-coder/registra-e-trascrivi/main/installa/disinstalla.ps1 | iex"
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+try {
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
+    try { $wp = [Net.WebRequest]::GetSystemWebProxy(); $wp.Credentials = [Net.CredentialCache]::DefaultNetworkCredentials; [Net.WebRequest]::DefaultWebProxy = $wp } catch {}
+    $bat = Join-Path $env:TEMP 'Disinstalla-Windows.bat'
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/sanellimatteo89-coder/registra-e-trascrivi/releases/latest/download/Disinstalla-Windows.bat' -OutFile $bat
+    & $env:ComSpec /c $bat
+    exit $LASTEXITCODE
+} catch {
+    Write-Host "Non riesco a scaricare Disinstalla-Windows.bat : $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host 'Scaricalo a mano dalla pagina https://github.com/sanellimatteo89-coder/registra-e-trascrivi/releases/latest'
+    Read-Host 'Premi Invio per chiudere'
+    exit 1
 }
-& $uv tool uninstall registra-trascrivi
-if ($dati -and (Test-Path $dati)) {
-    $gb = [math]::Round(((Get-ChildItem -Recurse -File $dati | Measure-Object -Sum Length).Sum) / 1GB, 1)
-    $r = Read-Host "Cancello anche i modelli scaricati ($gb GB) in $dati ? [s/N]"
-    if ($r -match '^(s|si)$') { Remove-Item -Recurse -Force $dati; Write-Host 'Modelli cancellati.' }
-}
-Write-Host "Impostazioni e glossario restano in $env:APPDATA\RegistraTrascrivi (cancellali a mano se non servono)."
-Write-Host 'Disinstallato. Le registrazioni sono rimaste al loro posto.'
-Read-Host 'Premi Invio per chiudere'

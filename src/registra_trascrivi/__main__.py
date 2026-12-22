@@ -23,6 +23,13 @@ def _avanza_macchina(fase: str, pct: float, msg: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Su Windows, con l'uscita rediretta (file, installatore) la codifica è cp1252:
+    # caratteri come «→» o «…» non devono far fermare il programma.
+    for flusso in (sys.stdout, sys.stderr):
+        try:
+            flusso.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     p = argparse.ArgumentParser(prog="registra-trascrivi", description=f"{NOME} {__version__}")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="comando")
