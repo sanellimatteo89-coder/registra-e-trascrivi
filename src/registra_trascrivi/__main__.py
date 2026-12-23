@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import signal
 import sys
 
 from . import NOME, __version__
@@ -30,6 +31,10 @@ def main(argv: list[str] | None = None) -> int:
             flusso.reconfigure(errors="replace")
         except (AttributeError, ValueError):
             pass
+    # La finestra annulla un lavoro con SIGTERM (Linux e macOS): si esce in modo ordinato,
+    # così il codice di chiusura (per esempio quello che spegne llama-server) fa in tempo a girare.
+    if hasattr(signal, "SIGTERM") and sys.platform != "win32":
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     p = argparse.ArgumentParser(prog="registra-trascrivi", description=f"{NOME} {__version__}")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="comando")

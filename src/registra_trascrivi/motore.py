@@ -136,6 +136,7 @@ class Motore:
         self.avanza = avanza
         self.proc: subprocess.Popen | None = None
         self.nome_modello = nome_esterno or "locale"
+        self._job = None  # solo Windows: vedi _lega_al_programma
 
     # --- avvio e chiusura ---------------------------------------------------
     def __enter__(self) -> "Motore":
@@ -161,7 +162,18 @@ class Motore:
         self.registro = cartella_dati() / "llama-server.log"
         with open(self.registro, "wb") as reg:
             self.proc = subprocess.Popen(cmd, stdout=reg, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                         creationflags=0x08000000 if SISTEMA == "windows" else 0)
+                                         creationflags=0x08000000 if SISTEMA == "windows" else 0,
+                                         preexec_fn=_muori_con_il_padre if SISTEMA == "linux" else None)
+        if SISTEMA == "windows":
+            self._job = _lega_al_programma(self.proc)
+        try:
+            self._aspetta_avvio()
+        except BaseException:  # errore o annullamento durante l'avvio: il server non deve restare acceso
+            self.__exit__()
+            raise
+        return self
+
+    def _aspetta_avvio(self) -> None:
         inizio = time.time()
         while time.time() - inizio < 600:  # caricare un modello grande può richiedere minuti
             if self.proc.poll() is not None:
@@ -170,7 +182,7 @@ class Motore:
             try:
                 with urllib.request.urlopen(self.url + "/health", timeout=5) as r:
                     if r.status == 200:
-                        return self
+                        return
             except Exception:
                 pass
             time.sleep(1)
@@ -218,6 +230,56 @@ class Motore:
                     if progresso and n % 20 == 0:
                         progresso(n)
         return _togli_ragionamento("".join(testo)).strip()
+
+
+# ---------------------------------------------------------------------------
+# Il server non deve sopravvivere al programma (annullamento, finestra chiusa)
+# ---------------------------------------------------------------------------
+def _muori_con_il_padre() -> None:
+    """Linux: il server riceve SIGTERM quando muore il processo che l'ha avviato,
+    anche se viene ucciso di colpo. Gira nel processo figlio, prima di avviare il server."""
+    import ctypes
+    import signal
+    try:
+        ctypes.CDLL(None).prctl(1, int(signal.SIGTERM))  # 1 = PR_SET_PDEATHSIG
+    except Exception:
+        pass
+
+
+def _lega_al_programma(proc: subprocess.Popen):
+    """Windows: mette il server in un «Job Object» che Windows chiude, con tutti i suoi
+    processi, quando finisce questo programma (anche se viene terminato dalla finestra).
+    Restituisce il job, da tenere in vita finché serve; None se non riesce."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Base(ctypes.Structure):
+        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                    ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                    ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                    ("SchedulingClass", wintypes.DWORD)]
+
+    class Estesa(ctypes.Structure):
+        _fields_ = [("Base", Base), ("IoInfo", ctypes.c_uint64 * 6),
+                    ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+    try:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateJobObjectW.restype = wintypes.HANDLE
+        k32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        k32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        job = k32.CreateJobObjectW(None, None)
+        info = Estesa()
+        info.Base.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if (job and k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))  # 9 = limiti estesi
+                and k32.AssignProcessToJobObject(job, int(proc._handle))):
+            return job
+    except Exception:
+        pass
+    return None
 
 
 def _togli_ragionamento(t: str) -> str:
